@@ -231,7 +231,7 @@ HackMatch provides a documented RESTful API. Below is a summary of primary endpo
 | `GET` | `/api/notifications` | Fetch user notification stream | Yes |
 | `GET` | `/api/admin/stats` | Access platform metrics | Admin |
 
-> Explore the full interactive request/response schemas at **`/api-docs`** when the server is running.
+> Explore the full interactive request/response schemas at **`/api-docs`** when server is running.
 
 ---
 
