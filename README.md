@@ -242,7 +242,7 @@ The matching engine scores compatibility between a user $U$ and a candidate/team
 1. **Tech Stack & Skill Overlap ($40\%$)**: Jaccard similarity coefficient applied across desired technical competencies and candidate skills.
 2. **Experience Level Synergy ($25\%$)**: Balances seniority tiers (Beginner, Intermediate, Advanced) to promote productive team dynamics.
 3. **Hackathon Mutual Interest ($25\%$)**: Bonus weighting awarded if both parties are registered for the same upcoming competition.
-4. **Community Badges & Verification ($10\%$)**: Verified badges boost candidate profile visibility in the match queries.
+4. **Community Badges & Verification ($10\%$)**: Verified badges boost candidate profile visibility in match queries.
 
 ---
 
