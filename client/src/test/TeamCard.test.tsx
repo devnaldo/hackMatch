@@ -2,43 +2,37 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import TeamCard from '../components/TeamCard';
-import { Team } from '../types';
+import { TeamSummary } from '../types';
 
-const team: Team = {
+const leader: TeamSummary['leader'] = {
+  _id: '11111111-1111-4111-8111-111111111112',
+  id: '11111111-1111-4111-8111-111111111112',
+  name: 'Priya Menon',
+  college: 'MIT',
+  branch: 'EECS',
+  bio: '',
+  skills: ['React'],
+  experience: 'advanced',
+  isAvailable: true,
+  hasAvatar: false,
+};
+
+const team: TeamSummary = {
   _id: '33333333-3333-4333-8333-333333333331',
+  id: '33333333-3333-4333-8333-333333333331',
   teamName: 'Neural Sync',
   description: 'Building a real-time AI pair-programming assistant.',
-  leaderId: {
-    _id: '11111111-1111-4111-8111-111111111112',
-    name: 'Priya Menon',
-    email: '',
-    college: 'MIT',
-    profilePicture: 'https://example.com/avatar.png',
-    skills: ['React'],
-    experience: 'advanced',
-    isAvailable: true,
-    teamsJoined: [],
-    hackathonsInterested: [],
-    badges: [],
-    role: 'user',
-    isBanned: false,
-    createdAt: '2026-12-01T00:00:00.000Z',
-    updatedAt: '2026-12-01T00:00:00.000Z',
-  },
-  members: [
-    { _id: '11111111-1111-4111-8111-111111111112', name: 'Priya Menon' },
-    { _id: '11111111-1111-4111-8111-111111111113', name: 'Marcus Lee' },
-  ] as any,
-  requiredSkills: ['Node.js', 'PostgreSQL'],
+  leader,
+  memberCount: 2,
   maxSize: 4,
+  requiredSkills: ['Node.js', 'PostgreSQL'],
+  hackathon: null,
   status: 'open',
-  tags: ['AI'],
-  createdAt: '2026-12-01T00:00:00.000Z',
-  updatedAt: '2026-12-01T00:00:00.000Z',
+  tags: [],
 };
 
 describe('TeamCard', () => {
-  it('renders the team name, roster progress and a working link', () => {
+  it('renders the team name, roster count, leader and a working link', () => {
     render(
       <MemoryRouter>
         <TeamCard team={team} />
@@ -46,10 +40,11 @@ describe('TeamCard', () => {
     );
 
     expect(screen.getByText('Neural Sync')).toBeInTheDocument();
-    expect(screen.getByText('2/4 open')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+    expect(screen.getByText('2/4')).toBeInTheDocument();
+    expect(screen.getByText('Led by Priya Menon')).toBeInTheDocument();
+    expect(screen.getByText('Open')).toBeInTheDocument();
 
-    const link = screen.getByRole('link', { name: /view team/i });
-    expect(link).toHaveAttribute('href', '/teams/33333333-3333-4333-8333-333333333331');
+    const links = screen.getAllByRole('link', { name: /neural sync|view team/i });
+    expect(links.some((link) => link.getAttribute('href') === '/teams/33333333-3333-4333-8333-333333333331')).toBe(true);
   });
 });

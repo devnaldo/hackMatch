@@ -1,235 +1,142 @@
-# HackMatch — hackathon team builder
+# HackMatch
 
-HackMatch helps students and early-career developers find complementary hackathon teammates, form teams, and coordinate before and during an event. Build a skill profile, get ranked teammate matches, join or create a team, chat in real time, post project ideas, and track hackathons.
+Find teammates for a hackathon, and host your own team.
 
-**Live demo:** [https://your-vercel-app.vercel.app](https://your-vercel-app.vercel.app) *(replace with your deployment URL)*
-**API:** [https://hackmatch-backend.onrender.com/api/health](https://hackmatch-backend.onrender.com/api/health) *(replace with your deployment URL)*
-
-> Note: the free Render backend sleeps after inactivity. The first request can take up to ~30 seconds; the UI shows a "waking up the server" banner while it boots.
-
----
+HackMatch is a focused hackathon team finder. Build a profile with the skills you bring, browse upcoming events, search people and open teams by skill, and send a join request. Team leaders accept requests from a simple dashboard.
 
 ## Features
 
-- **Accounts & profiles** — JWT auth with bcrypt password hashing; skill, experience, availability, and social-link profiles.
-- **Teammate matching** — weighted heuristic (skill overlap, college, experience) that ranks candidates.
-- **Teams** — create, browse, filter, join/leave, and leader tools: invite by email, accept/decline requests, remove members, disband.
-- **Team chat** — REST-backed history plus Socket.IO real-time delivery and typing indicators, restricted to team members.
-- **Hackathons** — browse/filter by mode, tag, and upcoming; see dates, prize pools, tags, and register interest.
-- **Project ideas** — post briefs, upvote, and delete your own.
-- **Notifications** — real-time push plus an inbox with read state.
-- **Admin console** — platform stats, user directory, ban/unban, and delete accounts (admin-only, enforced server-side).
-- **Dark developer UI** — ⌘K command palette, countdown timers, roster progress bars, loading skeletons, toasts, empty/error states, and a fully responsive layout.
-- **Hardening** — helmet, CORS allowlist, Zod validation on every mutating route, rate limiting, authenticated Socket.IO rooms, and generic production error messages.
+- **Accounts and profiles** — email/password auth, skill list, experience level, bio, links, availability, and an optional uploaded profile picture.
+- **Hackathons** — searchable, paginated list of upcoming events with event details and a shortcut to teams for that event.
+- **People search** — find teammates by name, college, bio, or skill.
+- **Teams** — browse open teams, filter by skill, view the roster, and create a team with the skills you still need.
+- **Join requests** — send one request per team; leaders accept or decline pending requests from the dashboard or the team page.
+- **Avatars** — PNG/JPG/WEBP uploads are center-cropped to 256×256, converted to WEBP under 150 KB, and served from a cached endpoint. Initials are used when no picture exists.
+- **Light and dark themes** — follows the system by default, can be toggled, and persists without a flash on reload.
+- **Fast lists** — paginated APIs return only card fields, with short-lived server/client caches and optimistic feedback.
 
-## Tech stack
+## Stack
 
-| Layer | Stack |
-| --- | --- |
-| Frontend | React 19, Vite 5, TypeScript, Tailwind CSS v4, Zustand, Axios, Socket.IO client |
-| Backend | Node.js 20, Express 4, TypeScript, Prisma 6, Zod, JWT, bcrypt, helmet, express-rate-limit, Swagger |
-| Database | PostgreSQL 16 (Neon in production) |
-| Cache | Redis 7 (optional, in-memory fallback) |
-| Realtime | Socket.IO |
-| Tests | Vitest, Supertest, React Testing Library, Playwright |
-| CI/CD | GitHub Actions, Render, Vercel |
-
-## Screenshots
-
-> Add screenshots here (landing page, dashboard, team room, admin console).
-
----
+- **Client:** React 19, TypeScript, Vite, Tailwind CSS v4, Zustand, React Router
+- **Backend:** Node.js 20, Express, TypeScript, Prisma, PostgreSQL, Zod, JWT
+- **Tests:** Vitest, Supertest, Testing Library, Playwright
 
 ## Local setup
 
-### Prerequisites
-
-- Node.js 20+
-- Docker (for Postgres + Redis), or your own PostgreSQL 16 / Redis 7
-- npm
-
-### 1. Install dependencies
+Prerequisites: Node.js 20+, npm, PostgreSQL 16 (or Docker).
 
 ```bash
+# 1. Install dependencies
 npm run install-all
-```
 
-### 2. Start the database
+# 2. Start a local Postgres (Docker)
+docker compose up -d postgres
 
-```bash
-docker compose up -d postgres redis
-```
-
-### 3. Configure environment
-
-```bash
+# 3. Configure the backend
 cp backend/.env.example backend/.env
-cp client/.env.example client/.env
-```
+# Edit backend/.env if your Postgres credentials/port differ.
 
-Edit `backend/.env` if your database credentials differ. The defaults match `docker-compose.yml` (`postgres` / `postgrespassword` on port `5432`).
+# 4. Generate the Prisma client and apply migrations
+npm run db:generate
+npm run migrate
 
-### 4. Apply migrations and seed demo data
+# 5. Seed demo data (8 users, 6 hackathons, 6 teams, 5 pending join requests)
+npm run db:seed
 
-```bash
-npm run migrate   # prisma migrate deploy
-npm run db:seed   # idempotent seed (safe to run repeatedly)
-```
-
-### 5. Run the app
-
-```bash
+# 6. Run the app
 npm run dev
 ```
 
-- Frontend: http://localhost:3000
-- API: http://localhost:5000
-- Swagger (development only): http://localhost:5000/api-docs
+The client runs at `http://localhost:3000`; the API runs at `http://localhost:5000`.
 
-## Environment variables
+### Demo logins
 
-### Backend (`backend/.env`)
+Password for every seeded account: `Demo1234!`
 
-| Variable | Description |
+| Role | Email |
 | --- | --- |
-| `PORT` | API port (default `5000`) |
-| `NODE_ENV` | `development` / `production` / `test` |
-| `CLIENT_URL` | Allowed CORS origin(s), comma-separated; `*` allows all |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `DATABASE_URL_TEST` | Local database used by the backend test suite |
-| `REDIS_URL` | Optional Redis URL (falls back to memory cache) |
-| `JWT_SECRET` | Secret used to sign JWTs (required in production) |
-| `JWT_EXPIRES_IN` | Token lifetime (default `7d`) |
-| `AUTO_SEED` | Seed demo data on boot when empty (`true`/`false`) |
-| `API_URL` | Base URL shown in the Swagger docs |
-| `ENABLE_SWAGGER` | Expose Swagger UI when `NODE_ENV=production` |
+| Regular user | `aisha.rahman@hackmatch.dev` |
+| Team leader (Neural Sync) | `priya.menon@example.com` |
+| Team leader (CareBridge AI) | `marcus.lee@example.com` |
+| Applicant with a pending request | `yuki.tanaka@example.com` |
 
-### Frontend (`client/.env`)
+Priya's **Neural Sync** team has 3/4 members and a pending request from Yuki. Marcus's **CareBridge AI** team has two pending requests. Both are good pages for testing the leader flow.
 
-| Variable | Description |
-| --- | --- |
-| `VITE_API_URL` | Backend origin (e.g. `http://localhost:5000`) |
-
-## Demo logins
-
-The seed creates these accounts (all use the password `Demo1234!`):
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `aisha.rahman@hackmatch.dev` | `Demo1234!` |
-| Member (team leader) | `priya.menon@example.com` | `Demo1234!` |
-| Member | `marcus.lee@example.com` | `Demo1234!` |
-
-The seed also creates additional realistic profiles, six upcoming hackathons, six teams, seven project ideas, notifications, and team chat messages.
-
-## Testing
-
-Create the local test databases once (they must exist before the suites run):
+## Tests
 
 ```bash
-docker exec -it hackmatch-postgres psql -U postgres \
-  -c "CREATE DATABASE hackmatch_test;" \
-  -c "CREATE DATABASE hackmatch_e2e;"
-```
-
-```bash
-# Backend (Vitest + Supertest; uses DATABASE_URL_TEST, refuses non-local URLs)
+# Backend: build, integration tests, and coverage (local Postgres required)
 npm run test:backend
-npm run test:coverage --prefix backend
 
-# Frontend (Vitest + React Testing Library)
+# Client: lint, production build, and component tests
+npm run build:client
+npm --prefix client run lint
 npm run test:client
-npm run test:coverage --prefix client
 
-# End-to-end (Playwright; starts local backend + frontend automatically)
-npx playwright install chromium
+# End-to-end: Playwright builds/migrates/seeds a local E2E database
 npm run test:e2e
-
-# Everything
-npm test
 ```
 
-Backend coverage is enforced at **70% lines/statements** via `vitest.config.ts`. The backend suite covers auth (register, login, wrong password, expired/missing tokens), hackathons, teams (create/join/leave/full/leader rules), ideas, notifications, admin authorization, validation errors, 404s, the health route, and seed idempotency.
+The test suite refuses to run against a Neon/production database. Set `DATABASE_URL_TEST` (backend tests) and `E2E_DATABASE_URL` (Playwright) to local Postgres databases.
 
-> The test and E2E setups refuse to run against a Neon/production database and only target `localhost`.
+## API overview
 
----
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Create an account |
+| `POST` | `/api/auth/login` | Sign in and receive a JWT |
+| `GET` | `/api/auth/me` | Current user |
+| `GET` | `/api/hackathons` | Paginated hackathons (`search`, `mode`, `upcoming`, `tag`) |
+| `GET` | `/api/hackathons/:id` | Hackathon details |
+| `GET` | `/api/users` | Paginated public profiles (`search`, `skill`, `experience`) |
+| `GET` | `/api/users/:id` | Public profile |
+| `GET` | `/api/users/:id/avatar` | Cached WEBP avatar |
+| `PUT` | `/api/users/profile` | Update profile or avatar |
+| `GET` | `/api/teams` | Paginated teams (`search`, `skill`, `hackathonId`, `memberId`) |
+| `POST` | `/api/teams` | Create a team |
+| `GET` | `/api/teams/:id` | Team details and members |
+| `PUT` | `/api/teams/:id` | Update a team (leader) |
+| `DELETE` | `/api/teams/:id` | Disband a team (leader) |
+| `GET` | `/api/requests` | Received or sent requests |
+| `POST` | `/api/requests` | Send a join request |
+| `GET` | `/api/requests/team/:teamId` | Pending requests for a team (leader) |
+| `PUT` | `/api/requests/:id/respond` | Accept or decline a request (leader) |
 
-## Deploy notes
+## Production deploy
 
-### Database — Neon
+The only schema change in this release is additive: a nullable `avatar` column and a `hasAvatar` boolean defaulting to `false`.
 
-1. Create a free Neon Postgres project.
-2. Copy the **direct (non-pooled)** connection string and append `?sslmode=require`.
+### 1. Database (Neon)
 
-### Backend — Render
-
-Deploy with the included `render.yaml` (New → Blueprint), or create a Web Service manually:
-
-- Root Directory: `backend`
-- Build Command: `npm install --include=dev && npx prisma generate && npm run build`
-- Start Command: `npx prisma migrate deploy && node dist/server.js`
-- Health Check Path: `/api/health`
-- Instance type: Free
-
-Environment variables:
-
-```
-NODE_ENV=production
-DATABASE_URL=<Neon direct connection string>
-JWT_SECRET=<openssl rand -base64 48>
-CLIENT_URL=https://<your-vercel-app>
-API_URL=https://<your-render-service>/api
-AUTO_SEED=true
-```
-
-### Frontend — Vercel
-
-- Import the repository, set **Root Directory** to `client` (framework: Vite).
-- Add environment variable `VITE_API_URL=https://<your-render-service>` and deploy.
-- `client/vercel.json` rewrites deep links to `index.html` for client-side routing.
-
-### Production database commands
-
-**Fresh Neon database** — the Render start command (`prisma migrate deploy`) applies migrations automatically. To seed demo data once from your machine:
+Run this before deploying the backend:
 
 ```bash
 cd backend
-export DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.aws.neon.tech/neondb?sslmode=require"
-npx prisma migrate deploy
-npm run db:seed
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/DB?sslmode=require" npx prisma migrate deploy
 ```
 
-**Existing database created with `prisma db push`** (no migration history) — baseline it once so `prisma migrate deploy` can take over without failing:
+Use the direct, non-pooled Neon connection string for migrations.
 
-```bash
-cd backend
-export DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.aws.neon.tech/neondb?sslmode=require"
-npx prisma db push                                        # sync new indexes/defaults
-npx prisma migrate resolve --applied 20261203000000_init  # mark the baseline as applied
-npm run db:seed                                           # idempotent upsert
-```
+### 2. Backend (Render)
 
-To fully reset a **demo-only** database (this deletes all rows — never run it if real users exist):
+- Build command: `npm install --include=dev && npx prisma generate && npm run build`
+- Start command: `npx prisma migrate deploy && node dist/server.js`
+- Environment variables:
+  - `DATABASE_URL` — production Postgres/Neon URL
+  - `JWT_SECRET` — a long random secret (for example `openssl rand -base64 32`)
+  - `CLIENT_URL` — your deployed client origin
+  - `NODE_ENV=production`
+  - `AUTO_SEED=false`
 
-```bash
-DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.aws.neon.tech/neondb?sslmode=require" npx prisma migrate reset --force --skip-seed
-DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx.aws.neon.tech/neondb?sslmode=require" npm run db:seed
-```
+### 3. Client (Vercel)
 
-## Project structure
+- Root directory: `client`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variable: `VITE_API_URL=https://your-backend.onrender.com`
 
-```text
-hackMatch/
-├── backend/            Express + Prisma API, migrations, seed, tests
-├── client/             React + Vite SPA, components, tests
-├── e2e/                Playwright end-to-end tests
-├── .github/workflows/  CI (backend, client, Playwright)
-├── docker-compose.yml  Local Postgres + Redis (+ optional services)
-├── playwright.config.ts
-└── render.yaml         Render blueprint
-```
+The free Render instance sleeps after inactivity; the UI shows a banner and reloads once the API wakes.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT

@@ -3,64 +3,49 @@ import request from 'supertest';
 import { app, PRIYA_EMAIL, MARCUS_EMAIL, login } from './helpers';
 
 const NEURAL_TEAM_ID = '33333333-3333-4333-8333-333333333331';
-const APPLICANT = { name: 'Request Applicant', email: 'requests-applicant@example.com', password: 'Password123', college: 'Test University' };
-const INVITEE = { name: 'Request Invitee', email: 'requests-invitee@example.com', password: 'Password123', college: 'Test University' };
+const RANDOM_ID = '99999999-9999-4999-8999-999999999999';
 
+const LEADER = { name: 'Journey Leader', email: 'journey-leader@example.com', password: 'Password123', college: 'Test University' };
+const APPLICANT = { name: 'Journey Applicant', email: 'journey-applicant@example.com', password: 'Password123', college: 'Test University' };
+
+let leaderToken = '';
 let applicantToken = '';
 let applicantId = '';
-let priyaToken = '';
-let priyaId = '';
-let marcusToken = '';
+let teamId = '';
 let requestId = '';
 
 beforeAll(async () => {
+  const leader = await request(app).post('/api/auth/register').send(LEADER);
+  leaderToken = leader.body.data.token;
+
   const applicant = await request(app).post('/api/auth/register').send(APPLICANT);
   applicantToken = applicant.body.data.token;
   applicantId = applicant.body.data.user._id;
 
-  await request(app).post('/api/auth/register').send(INVITEE);
-
-  priyaToken = await login(PRIYA_EMAIL);
-  priyaId = (await request(app).get('/api/auth/me').set('Authorization', `Bearer ${priyaToken}`)).body.data._id;
-  marcusToken = await login(MARCUS_EMAIL);
+  const team = await request(app)
+    .post('/api/teams')
+    .set('Authorization', `Bearer ${leaderToken}`)
+    .send({ teamName: 'Journey Team', description: 'A team used for the full join-request journey.', maxSize: 3 });
+  teamId = team.body.data._id;
 });
 
 describe('team requests', () => {
-  it('creates a join request to the team leader', async () => {
-    const response = await request(app)
+  it('walks the core journey: sign up, create team, request to join, accept', async () => {
+    const created = await request(app)
       .post('/api/requests')
       .set('Authorization', `Bearer ${applicantToken}`)
-      .send({ type: 'join_request', receiverId: priyaId, teamId: NEURAL_TEAM_ID, message: 'I would like to join.' });
+      .send({ teamId, message: 'I would like to join.' });
+    expect(created.status).toBe(201);
+    expect(created.body.data.status).toBe('pending');
+    expect(created.body.data.type).toBe('join_request');
+    requestId = created.body.data._id;
 
-    expect(response.status).toBe(201);
-    requestId = response.body.data._id;
-  });
+    const received = await request(app)
+      .get('/api/requests?direction=received&status=pending')
+      .set('Authorization', `Bearer ${leaderToken}`);
+    expect(received.status).toBe(200);
+    expect(received.body.data.some((item: any) => item._id === requestId)).toBe(true);
 
-  it('rejects duplicate pending requests', async () => {
-    const response = await request(app)
-      .post('/api/requests')
-      .set('Authorization', `Bearer ${applicantToken}`)
-      .send({ type: 'join_request', receiverId: priyaId, teamId: NEURAL_TEAM_ID });
-    expect(response.status).toBe(400);
-  });
-
-  it('validates request payloads', async () => {
-    const response = await request(app)
-      .post('/api/requests')
-      .set('Authorization', `Bearer ${applicantToken}`)
-      .send({ type: 'nope', receiverId: priyaId, teamId: NEURAL_TEAM_ID });
-    expect(response.status).toBe(400);
-  });
-
-  it('only lets the leader view team requests', async () => {
-    expect((await request(app).get(`/api/requests/team/${NEURAL_TEAM_ID}`).set('Authorization', `Bearer ${applicantToken}`)).status).toBe(403);
-
-    const leaderView = await request(app).get(`/api/requests/team/${NEURAL_TEAM_ID}`).set('Authorization', `Bearer ${priyaToken}`);
-    expect(leaderView.status).toBe(200);
-    expect(leaderView.body.data.some((item: any) => item._id === requestId)).toBe(true);
-  });
-
-  it('only lets the recipient respond, then adds the member', async () => {
     const forbidden = await request(app)
       .put(`/api/requests/${requestId}/respond`)
       .set('Authorization', `Bearer ${applicantToken}`)
@@ -69,23 +54,67 @@ describe('team requests', () => {
 
     const accepted = await request(app)
       .put(`/api/requests/${requestId}/respond`)
-      .set('Authorization', `Bearer ${priyaToken}`)
+      .set('Authorization', `Bearer ${leaderToken}`)
       .send({ action: 'accept' });
     expect(accepted.status).toBe(200);
     expect(accepted.body.data.status).toBe('accepted');
 
-    const team = await request(app).get(`/api/teams/${NEURAL_TEAM_ID}`);
+    const team = await request(app).get(`/api/teams/${teamId}`);
     expect(team.body.data.members.some((member: any) => member._id === applicantId)).toBe(true);
+
+    const twice = await request(app)
+      .put(`/api/requests/${requestId}/respond`)
+      .set('Authorization', `Bearer ${leaderToken}`)
+      .send({ action: 'accept' });
+    expect(twice.status).toBe(400);
   });
 
-  it('blocks non-leader invitations', async () => {
-    const invitee = await request(app).get('/api/users?search=Request').set('Authorization', `Bearer ${marcusToken}`);
-    expect(invitee.status).toBe(200);
-
-    const forbidden = await request(app)
+  it('rejects duplicate, self and invalid requests', async () => {
+    const duplicate = await request(app)
       .post('/api/requests')
-      .set('Authorization', `Bearer ${marcusToken}`)
-      .send({ type: 'invitation', receiverId: '11111111-1111-4111-8111-111111111118', teamId: NEURAL_TEAM_ID });
-    expect(forbidden.status).toBe(403);
+      .set('Authorization', `Bearer ${applicantToken}`)
+      .send({ teamId });
+    expect(duplicate.status).toBe(400);
+
+    const ownTeam = await request(app)
+      .post('/api/requests')
+      .set('Authorization', `Bearer ${leaderToken}`)
+      .send({ teamId });
+    expect(ownTeam.status).toBe(400);
+
+    const invalid = await request(app)
+      .post('/api/requests')
+      .set('Authorization', `Bearer ${applicantToken}`)
+      .send({ teamId: 'not-a-uuid' });
+    expect(invalid.status).toBe(400);
+
+    const missing = await request(app)
+      .post('/api/requests')
+      .set('Authorization', `Bearer ${applicantToken}`)
+      .send({ teamId: '99999999-9999-4999-8999-999999999998' });
+    expect(missing.status).toBe(404);
+  });
+
+  it('lets only the leader list a team’s pending requests', async () => {
+    const seeded = await request(app).get(`/api/requests/team/${NEURAL_TEAM_ID}`).set('Authorization', `Bearer ${applicantToken}`);
+    expect(seeded.status).toBe(403);
+
+    const token = await login(PRIYA_EMAIL);
+    const leaderView = await request(app).get(`/api/requests/team/${NEURAL_TEAM_ID}`).set('Authorization', `Bearer ${token}`);
+    expect(leaderView.status).toBe(200);
+    expect(leaderView.body.data.some((item: any) => item.sender.name === 'Yuki Tanaka')).toBe(true);
+  });
+
+  it('returns sent requests for the current user', async () => {
+    const token = await login(MARCUS_EMAIL);
+    const response = await request(app).get('/api/requests?direction=sent').set('Authorization', `Bearer ${token}`);
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body.data)).toBe(true);
+  });
+
+  it('validates request query parameters', async () => {
+    const token = await login(PRIYA_EMAIL);
+    const response = await request(app).get('/api/requests?direction=sideways').set('Authorization', `Bearer ${token}`);
+    expect(response.status).toBe(400);
   });
 });

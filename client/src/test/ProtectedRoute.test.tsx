@@ -23,7 +23,14 @@ function renderAtSecret() {
 }
 
 beforeEach(() => {
-  useAuthStore.setState({ user: null, token: null, isAuthenticated: false, loading: false, error: null });
+  useAuthStore.setState({
+    user: null,
+    token: null,
+    isAuthenticated: false,
+    initialized: true,
+    loading: false,
+    error: null,
+  });
 });
 
 describe('ProtectedRoute', () => {
@@ -40,7 +47,7 @@ describe('ProtectedRoute', () => {
   });
 
   it('shows the loading fallback while auth is resolving', () => {
-    useAuthStore.setState({ loading: true });
+    useAuthStore.setState({ initialized: false });
     const { container } = renderAtSecret();
     expect(container.querySelector('.skeleton')).toBeTruthy();
   });

@@ -1,50 +1,25 @@
-export interface Badge {
-  skill: string;
-  level: string;
-  earnedAt: string;
-}
-
 export interface User {
   _id: string;
+  id: string;
   name: string;
-  email: string;
+  email?: string;
   college: string;
-  branch?: string;
-  bio?: string;
-  profilePicture: string;
+  branch: string;
+  bio: string;
   skills: string[];
   experience: 'beginner' | 'intermediate' | 'advanced';
+  isAvailable: boolean;
+  hasAvatar: boolean;
   githubUrl?: string;
   linkedinUrl?: string;
   portfolioUrl?: string;
-  isAvailable: boolean;
-  teamsJoined: string[] | Team[];
-  hackathonsInterested: string[] | Hackathon[];
-  badges: Badge[];
-  role: 'user' | 'admin';
-  isBanned: boolean;
-  createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
+  createdAt?: string;
 }
 
-export interface Team {
+export interface HackathonSummary {
   _id: string;
-  teamName: string;
-  description: string;
-  leaderId: string | User;
-  members: string[] | User[];
-  requiredSkills: string[];
-  maxSize: number;
-  hackathonId?: string | Hackathon;
-  status: 'open' | 'full' | 'closed';
-  projectIdea?: string;
-  tags: string[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Hackathon {
-  _id: string;
+  id: string;
   title: string;
   organizer: string;
   description: string;
@@ -55,59 +30,56 @@ export interface Hackathon {
   prizePool: string;
   teamSize: { min: number; max: number };
   tags: string[];
+  isActive: boolean;
+}
+
+export interface Hackathon extends HackathonSummary {
   registrationLink?: string;
   rules?: string;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface TeamSummary {
+  _id: string;
+  id: string;
+  teamName: string;
+  description: string;
+  leader: User | null;
+  memberCount: number;
+  maxSize: number;
+  requiredSkills: string[];
+  hackathon: { _id: string; id: string; title: string; date: string } | null;
+  status: 'open' | 'full' | 'closed';
+  tags: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Team extends TeamSummary {
+  members: User[];
 }
 
 export interface TeamRequest {
   _id: string;
-  type: 'join_request' | 'invitation';
-  senderId: User;
-  receiverId: User;
-  teamId: Team;
+  id: string;
+  type: 'join_request';
+  sender: User | null;
+  receiverId: string;
+  team: TeamSummary | null;
   status: 'pending' | 'accepted' | 'rejected';
-  message?: string;
-  createdAt: string;
-  updatedAt: string;
+  message: string;
+  createdAt?: string;
 }
 
-export interface Message {
-  _id: string;
-  teamId: string;
-  senderId: {
-    _id: string;
-    name: string;
-    profilePicture: string;
-  };
-  content: string;
-  type: 'text' | 'link' | 'system';
-  createdAt: string;
+export interface Pagination {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
 }
 
-export interface ProjectIdea {
-  _id: string;
-  title: string;
-  domain: 'AI' | 'Web' | 'Blockchain' | 'Healthcare' | 'Education' | 'Finance' | 'Other';
-  description: string;
-  submittedBy: User;
-  upvotes: string[];
-  tags: string[];
-  createdAt: string;
-}
-
-export interface Notification {
-  _id: string;
-  userId: string;
-  text: string;
-  type: 'join_request' | 'invitation' | 'acceptance' | 'rejection' | 'deadline' | 'left_team' | 'custom';
-  isRead: boolean;
-  createdAt: string;
-}
-
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   data: T;
   message: string;

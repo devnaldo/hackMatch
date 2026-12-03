@@ -15,7 +15,5 @@ services:
         sync: false
       - key: CLIENT_URL
         sync: false
-      - key: API_URL
-        sync: false
       - key: AUTO_SEED
-        value: "true"
+        value: "false"

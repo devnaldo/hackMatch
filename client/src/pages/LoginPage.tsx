@@ -1,173 +1,108 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { Mail, Lock, Loader2, AlertCircle, Terminal } from 'lucide-react';
 
 const LoginPage: React.FC = () => {
   const { login, error, loading, clearError } = useAuthStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
-  const [sessionExpiredMsg, setSessionExpiredMsg] = useState(false);
 
   useEffect(() => {
     clearError();
-    if (searchParams.get('expired') === 'true') {
-      setSessionExpiredMsg(true);
-    }
-  }, [clearError, searchParams]);
+  }, [clearError]);
 
   const validate = () => {
     const errors: { email?: string; password?: string } = {};
-    if (!email) {
+    if (!email.trim()) {
       errors.email = 'Email address is required';
     } else if (!/\S+@\S+\.\S+/.test(email)) {
       errors.email = 'Please provide a valid email format';
     }
-
     if (!password) {
       errors.password = 'Password is required';
     }
-
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!validate()) return;
-
-    const success = await login(email, password);
-    if (success) {
+    if (await login(email.trim().toLowerCase(), password)) {
       navigate('/dashboard');
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-80px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 text-brown font-sans">
-      <div className="max-w-md w-full bg-cream border border-beige p-6 rounded-lg shadow-sm text-left">
-        
-        {/* Logo and Headings */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-1.5 justify-center mb-3">
-            <Terminal size={16} className="text-brown" />
-            <span className="font-bold tracking-tight text-sm text-brown">
-              Hack<span className="text-primary">Match</span> Portal
-            </span>
-          </div>
-          <h2 className="text-lg font-bold text-brown tracking-tight">Sign in to HackMatch</h2>
-          <p className="mt-1 text-xs text-slate-500 font-semibold">
-            Pick up where you left off.
-          </p>
+    <div className="mx-auto flex min-h-[calc(100vh-56px)] max-w-sm flex-col justify-center px-4 py-12">
+      <h1 className="text-xl font-semibold text-fg">Sign in</h1>
+      <p className="mt-1 text-sm text-muted">Find your next hackathon team.</p>
+
+      {searchParams.get('expired') === 'true' && (
+        <p className="mt-4 rounded-lg border border-line bg-subtle p-3 text-sm text-muted">
+          Your session expired. Sign in again.
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
+
+      <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+        <div>
+          <label htmlFor="email" className="label">
+            Email address
+          </label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
+            }}
+            autoComplete="email"
+            className="input"
+            placeholder="you@college.edu"
+          />
+          {fieldErrors.email && <p className="mt-1 text-sm text-danger">{fieldErrors.email}</p>}
         </div>
 
-        {/* Session expiry or API Error alerts */}
-        {sessionExpiredMsg && (
-          <div className="flex gap-2 p-2.5 bg-amber-50 text-amber-800 rounded border border-amber-200 text-xs mb-4">
-            <AlertCircle size={14} className="shrink-0 mt-0.5" />
-            <span>Your session has expired. Please sign in again.</span>
-          </div>
-        )}
+        <div>
+          <label htmlFor="password" className="label">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (fieldErrors.password) setFieldErrors((current) => ({ ...current, password: undefined }));
+            }}
+            autoComplete="current-password"
+            className="input"
+            placeholder="••••••••"
+          />
+          {fieldErrors.password && <p className="mt-1 text-sm text-danger">{fieldErrors.password}</p>}
+        </div>
 
-        {error && (
-          <div className="flex gap-2 p-2.5 bg-rose-50 text-rose-800 rounded border border-rose-100 text-xs mb-4">
-            <AlertCircle size={14} className="shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
+        <button type="submit" disabled={loading} className="btn btn-primary w-full">
+          {loading ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
 
-        {/* Login form */}
-        <form className="space-y-4" onSubmit={handleSubmit}>
-          <div className="space-y-3.5">
-            {/* Email input */}
-            <div>
-              <label htmlFor="email" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                Email Address
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <Mail size={12} />
-                </div>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: undefined });
-                  }}
-                  placeholder="name@college.edu"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
-                    fieldErrors.email
-                      ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
-                      : 'border-beige focus:ring-primary focus:border-primary'
-                  }`}
-                />
-              </div>
-              {fieldErrors.email && (
-                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.email}</p>
-              )}
-            </div>
-
-            {/* Password input */}
-            <div>
-              <label htmlFor="password" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                Password
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <Lock size={12} />
-                </div>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (fieldErrors.password) setFieldErrors({ ...fieldErrors, password: undefined });
-                  }}
-                  placeholder="••••••••"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
-                    fieldErrors.password
-                      ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
-                      : 'border-beige focus:ring-primary focus:border-primary'
-                  }`}
-                />
-              </div>
-              {fieldErrors.password && (
-                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.password}</p>
-              )}
-            </div>
-          </div>
-
-          {/* Submit */}
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex justify-center items-center py-2 px-4 rounded text-xs font-bold text-ink bg-primary hover:bg-primary-hover disabled:opacity-50 transition-colors shadow-sm focus:outline-none"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="animate-spin mr-2" size={12} /> Authenticating...
-                </>
-              ) : (
-                'Sign In'
-              )}
-            </button>
-          </div>
-
-          <div className="text-center text-xs text-slate-500 mt-4 border-t border-beige pt-3 font-semibold">
-            New to HackMatch?{' '}
-            <Link to="/register" className="font-bold text-primary hover:underline">
-              Create an account
-            </Link>
-          </div>
-        </form>
-      </div>
+      <p className="mt-6 text-sm text-muted">
+        New here?{' '}
+        <Link to="/register" className="font-medium text-accent-text hover:underline">
+          Create an account
+        </Link>
+      </p>
     </div>
   );
 };

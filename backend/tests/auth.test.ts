@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import { app, ADMIN_EMAIL, DEMO_PASSWORD, login } from './helpers';
+import { app, AISHA_EMAIL, DEMO_PASSWORD, login } from './helpers';
 
 describe('auth', () => {
   const email = 'auth-new-user@example.com';
@@ -19,6 +19,8 @@ describe('auth', () => {
     expect(response.status).toBe(201);
     expect(response.body.data.token).toBeTypeOf('string');
     expect(response.body.data.user.email).toBe(email);
+    expect(response.body.data.user.hasAvatar).toBe(false);
+    expect(response.body.data.user.password).toBeUndefined();
   });
 
   it('rejects a duplicate email', async () => {
@@ -38,14 +40,14 @@ describe('auth', () => {
   });
 
   it('logs in with valid credentials', async () => {
-    const response = await request(app).post('/api/auth/login').send({ email: ADMIN_EMAIL, password: DEMO_PASSWORD });
+    const response = await request(app).post('/api/auth/login').send({ email: AISHA_EMAIL, password: DEMO_PASSWORD });
     expect(response.status).toBe(200);
     expect(response.body.data.token).toBeTypeOf('string');
-    expect(response.body.data.user.email).toBe(ADMIN_EMAIL);
+    expect(response.body.data.user.email).toBe(AISHA_EMAIL);
   });
 
   it('rejects a wrong password', async () => {
-    const response = await request(app).post('/api/auth/login').send({ email: ADMIN_EMAIL, password: 'wrong-password' });
+    const response = await request(app).post('/api/auth/login').send({ email: AISHA_EMAIL, password: 'wrong-password' });
     expect(response.status).toBe(401);
   });
 
@@ -60,7 +62,7 @@ describe('auth', () => {
   });
 
   it('rejects an expired token', async () => {
-    const expired = jwt.sign({ id: 'x', email: ADMIN_EMAIL, role: 'admin' }, process.env.JWT_SECRET as string, {
+    const expired = jwt.sign({ id: 'x', email: AISHA_EMAIL, role: 'user' }, process.env.JWT_SECRET as string, {
       expiresIn: '-10s',
     });
     const response = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${expired}`);
@@ -68,29 +70,10 @@ describe('auth', () => {
   });
 
   it('returns the current user for a valid token', async () => {
-    const token = await login(ADMIN_EMAIL);
+    const token = await login(AISHA_EMAIL);
     const response = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
     expect(response.status).toBe(200);
-    expect(response.body.data.email).toBe(ADMIN_EMAIL);
-    expect(response.body.data.role).toBe('admin');
-  });
-
-  it('changes the password and rejects a wrong current password', async () => {
-    const token = await login(email, 'Password123');
-
-    const wrong = await request(app)
-      .put('/api/auth/password')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ currentPassword: 'nope', newPassword: 'NewPassword123' });
-    expect(wrong.status).toBe(400);
-
-    const ok = await request(app)
-      .put('/api/auth/password')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ currentPassword: 'Password123', newPassword: 'NewPassword123' });
-    expect(ok.status).toBe(200);
-
-    const relogin = await request(app).post('/api/auth/login').send({ email, password: 'NewPassword123' });
-    expect(relogin.status).toBe(200);
+    expect(response.body.data.email).toBe(AISHA_EMAIL);
+    expect(response.body.data.password).toBeUndefined();
   });
 });

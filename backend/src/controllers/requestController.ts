@@ -1,91 +1,72 @@
 import { Response } from 'express';
 import { prisma } from '../config/db';
+import { cache } from '../config/cache';
 import { formatTeamRequest } from '../utils/formatters';
+import { requestInclude } from '../utils/queries';
 import { AuthRequest } from '../middleware/auth';
-import { SocketService } from '../services/socketService';
-
-const requestInclude = {
-  sender: true,
-  receiver: true,
-  team: { include: { leader: true, members: { include: { user: true } }, hackathon: true } },
-};
 
 export async function createRequest(req: AuthRequest, res: Response) {
   try {
     const senderId = req.user?.id;
-    const { type, receiverId, teamId, message } = req.body;
+    const { teamId, message } = req.body;
 
     if (!senderId) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    if (senderId === receiverId) {
-      return res.status(400).json({ success: false, data: null, message: 'You cannot send a request to yourself.' });
-    }
-
-    const team = await prisma.team.findUnique({ where: { id: teamId }, include: { members: true } });
+    const team = await prisma.team.findUnique({
+      where: { id: teamId },
+      select: {
+        id: true,
+        teamName: true,
+        leaderId: true,
+        maxSize: true,
+        status: true,
+        members: { select: { userId: true } },
+      },
+    });
     if (!team) {
       return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
     }
-
-    const sender = await prisma.user.findUnique({ where: { id: senderId } });
-    if (!sender) {
-      return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
+    if (team.status !== 'open') {
+      return res.status(400).json({ success: false, data: null, message: 'This team is not accepting requests.' });
     }
-
-    if (type === 'join_request') {
-      if (receiverId !== team.leaderId) {
-        return res.status(400).json({ success: false, data: null, message: 'Join requests must be sent to the team leader.' });
-      }
-      if (team.members.some((m) => m.userId === senderId)) {
-        return res.status(400).json({ success: false, data: null, message: 'You are already a member of this team.' });
-      }
+    if (team.leaderId === senderId) {
+      return res.status(400).json({ success: false, data: null, message: 'You already lead this team.' });
     }
-
-    if (type === 'invitation') {
-      if (team.leaderId !== senderId && req.user?.role !== 'admin') {
-        return res.status(403).json({ success: false, data: null, message: 'Only the team leader can invite members.' });
-      }
-      if (team.members.some((m) => m.userId === receiverId)) {
-        return res.status(400).json({ success: false, data: null, message: 'That user is already a member of this team.' });
-      }
+    if (team.members.some((member) => member.userId === senderId)) {
+      return res.status(400).json({ success: false, data: null, message: 'You are already a member of this team.' });
     }
-
     if (team.members.length >= team.maxSize) {
       return res.status(400).json({ success: false, data: null, message: 'This team is already full.' });
     }
 
-    const existingReq = await prisma.teamRequest.findFirst({
-      where: { senderId, receiverId, teamId, status: 'pending' },
+    const existingRequest = await prisma.teamRequest.findFirst({
+      where: { senderId, receiverId: team.leaderId, teamId, status: 'pending' },
+      select: { id: true },
     });
-
-    if (existingReq) {
-      return res.status(400).json({ success: false, data: null, message: 'A pending request already exists.' });
+    if (existingRequest) {
+      return res.status(400).json({ success: false, data: null, message: 'You already have a pending request for this team.' });
     }
 
-    const teamReq = await prisma.teamRequest.create({
-      data: { type, senderId, receiverId, teamId, message: message || '' },
+    const teamRequest = await prisma.teamRequest.create({
+      data: {
+        type: 'join_request',
+        senderId,
+        receiverId: team.leaderId,
+        teamId,
+        message: message || '',
+      },
       include: requestInclude,
     });
 
-    const notifText =
-      type === 'join_request'
-        ? `${sender.name} requested to join ${team.teamName}.`
-        : `${sender.name} invited you to join ${team.teamName}.`;
-
-    const notification = await prisma.notification.create({
-      data: { userId: receiverId, text: notifText, type },
-    });
-
-    SocketService.sendNotificationToUser(receiverId, notification);
-
     return res.status(201).json({
       success: true,
-      data: formatTeamRequest(teamReq),
-      message: 'Request created successfully.',
+      data: formatTeamRequest(teamRequest),
+      message: 'Join request sent.',
     });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, data: null, message: 'Failed to create request.' });
+  } catch {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to send join request.' });
   }
 }
 
@@ -96,8 +77,19 @@ export async function getUserRequests(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
+    const { direction, status } = req.query as unknown as {
+      direction: 'received' | 'sent' | 'all';
+      status?: string;
+    };
+
+    const where: any = {};
+    if (direction === 'received') where.receiverId = userId;
+    else if (direction === 'sent') where.senderId = userId;
+    else where.OR = [{ senderId: userId }, { receiverId: userId }];
+    if (status) where.status = status;
+
     const requests = await prisma.teamRequest.findMany({
-      where: { OR: [{ senderId: userId }, { receiverId: userId }] },
+      where,
       orderBy: { createdAt: 'desc' },
       include: requestInclude,
     });
@@ -105,9 +97,9 @@ export async function getUserRequests(req: AuthRequest, res: Response) {
     return res.status(200).json({
       success: true,
       data: requests.map(formatTeamRequest),
-      message: 'Team requests retrieved successfully.',
+      message: 'Requests retrieved successfully.',
     });
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch requests.' });
   }
 }
@@ -117,13 +109,12 @@ export async function getTeamRequests(req: AuthRequest, res: Response) {
     const userId = req.user?.id;
     const { teamId } = req.params;
 
-    const team = await prisma.team.findUnique({ where: { id: teamId } });
+    const team = await prisma.team.findUnique({ where: { id: teamId }, select: { leaderId: true } });
     if (!team) {
       return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
     }
-
-    if (team.leaderId !== userId && req.user?.role !== 'admin') {
-      return res.status(403).json({ success: false, data: null, message: 'Only the team leader can view pending requests.' });
+    if (team.leaderId !== userId) {
+      return res.status(403).json({ success: false, data: null, message: 'Only the team leader can view requests.' });
     }
 
     const requests = await prisma.teamRequest.findMany({
@@ -135,9 +126,9 @@ export async function getTeamRequests(req: AuthRequest, res: Response) {
     return res.status(200).json({
       success: true,
       data: requests.map(formatTeamRequest),
-      message: 'Team requests retrieved successfully.',
+      message: 'Team requests retrieved.',
     });
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch team requests.' });
   }
 }
@@ -152,69 +143,58 @@ export async function respondToRequest(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    const teamReq = await prisma.teamRequest.findUnique({
+    const teamRequest = await prisma.teamRequest.findUnique({
       where: { id },
-      include: { team: { include: { members: true } }, sender: true, receiver: true },
+      include: { team: { select: { id: true, members: { select: { userId: true } }, maxSize: true } } },
     });
-
-    if (!teamReq) {
+    if (!teamRequest) {
       return res.status(404).json({ success: false, data: null, message: 'Request not found.' });
     }
-
-    if (teamReq.receiverId !== userId) {
+    if (teamRequest.receiverId !== userId) {
       return res.status(403).json({ success: false, data: null, message: 'Only the recipient can respond to this request.' });
     }
-
-    if (teamReq.status !== 'pending') {
-      return res.status(400).json({ success: false, data: null, message: 'This request has already been resolved.' });
+    if (teamRequest.status !== 'pending') {
+      return res.status(400).json({ success: false, data: null, message: 'This request was already resolved.' });
     }
 
-    const newStatus = action === 'accept' ? 'accepted' : 'rejected';
-    const memberUserId = teamReq.type === 'join_request' ? teamReq.senderId : teamReq.receiverId;
-
+    const memberUserId = teamRequest.senderId;
     if (action === 'accept') {
-      const alreadyMember = teamReq.team.members.some((m) => m.userId === memberUserId);
-      if (alreadyMember) {
-        return res.status(400).json({ success: false, data: null, message: 'This user is already a member of the team.' });
+      if (teamRequest.team.members.some((member) => member.userId === memberUserId)) {
+        return res.status(400).json({ success: false, data: null, message: 'This user is already a member.' });
       }
-      if (teamReq.team.members.length >= teamReq.team.maxSize) {
+      if (teamRequest.team.members.length >= teamRequest.team.maxSize) {
         return res.status(400).json({ success: false, data: null, message: 'The team is already full.' });
       }
     }
 
-    const updatedReq = await prisma.$transaction(async (tx) => {
+    const updatedRequest = await prisma.$transaction(async (tx) => {
       const updated = await tx.teamRequest.update({
         where: { id },
-        data: { status: newStatus },
+        data: { status: action === 'accept' ? 'accepted' : 'rejected' },
         include: requestInclude,
       });
 
       if (action === 'accept') {
-        await tx.teamMember.create({ data: { teamId: teamReq.teamId, userId: memberUserId } });
-
-        if (teamReq.team.members.length + 1 >= teamReq.team.maxSize) {
-          await tx.team.update({ where: { id: teamReq.teamId }, data: { status: 'full' } });
+        await tx.teamMember.create({ data: { teamId: teamRequest.teamId, userId: memberUserId } });
+        if (teamRequest.team.members.length + 1 >= teamRequest.team.maxSize) {
+          await tx.team.update({ where: { id: teamRequest.teamId }, data: { status: 'full' } });
         }
       }
 
       return updated;
     });
 
-    const notifReceiver = teamReq.senderId;
-    const notifText = `Your ${teamReq.type.replace('_', ' ')} for ${teamReq.team.teamName} was ${newStatus}.`;
-
-    const notification = await prisma.notification.create({
-      data: { userId: notifReceiver, text: notifText, type: action === 'accept' ? 'acceptance' : 'rejection' },
-    });
-
-    SocketService.sendNotificationToUser(notifReceiver, notification);
+    await Promise.all([
+      cache.delPattern('teams_query'),
+      cache.delPattern(`team_detail:${teamRequest.teamId}`),
+    ]);
 
     return res.status(200).json({
       success: true,
-      data: formatTeamRequest(updatedReq),
-      message: `Request ${newStatus} successfully.`,
+      data: formatTeamRequest(updatedRequest),
+      message: action === 'accept' ? 'Request accepted.' : 'Request declined.',
     });
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to respond to request.' });
   }
 }

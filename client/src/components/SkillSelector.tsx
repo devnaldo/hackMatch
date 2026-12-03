@@ -1,93 +1,86 @@
 import React from 'react';
+import { X } from 'lucide-react';
 
 interface SkillSelectorProps {
   selectedSkills: string[];
   onChange: (skills: string[]) => void;
 }
 
-const SKILL_CATEGORIES = [
+const SKILL_GROUPS = [
   {
-    name: 'Technical — Frontend',
-    skills: ['React', 'Vue', 'Angular', 'HTML/CSS', 'TypeScript', 'JavaScript']
+    name: 'Frontend',
+    skills: ['React', 'Vue', 'Angular', 'HTML/CSS', 'TypeScript', 'JavaScript'],
   },
   {
-    name: 'Technical — Backend',
-    skills: ['Node.js', 'Python', 'Java', 'PHP', 'Go', 'Django', 'Express']
+    name: 'Backend',
+    skills: ['Node.js', 'Python', 'Java', 'Go', 'Django', 'Express'],
   },
   {
-    name: 'Technical — Mobile',
-    skills: ['React Native', 'Flutter', 'Android', 'iOS/Swift']
+    name: 'Mobile',
+    skills: ['React Native', 'Flutter', 'Android', 'iOS/Swift'],
   },
   {
-    name: 'Technical — Data/AI',
-    skills: ['Machine Learning', 'Deep Learning', 'Data Analysis', 'TensorFlow', 'PyTorch']
+    name: 'Data and AI',
+    skills: ['Machine Learning', 'Deep Learning', 'Data Analysis', 'TensorFlow', 'PyTorch'],
   },
   {
-    name: 'Technical — Other',
-    skills: ['Blockchain', 'Cloud (AWS/GCP/Azure)', 'DevOps', 'Cybersecurity', 'UI/UX Design']
+    name: 'Other',
+    skills: ['Blockchain', 'Cloud (AWS/GCP/Azure)', 'DevOps', 'Cybersecurity', 'UI/UX Design'],
   },
   {
-    name: 'Non-Technical',
-    skills: ['Product Management', 'Marketing', 'Business Development', 'Presentation', 'Graphic Design', 'Video Editing']
-  }
+    name: 'Product',
+    skills: ['Product Management', 'Marketing', 'Presentation', 'Graphic Design', 'Video Editing'],
+  },
 ];
 
 const SkillSelector: React.FC<SkillSelectorProps> = ({ selectedSkills, onChange }) => {
   const toggleSkill = (skill: string) => {
     if (selectedSkills.includes(skill)) {
-      onChange(selectedSkills.filter(s => s !== skill));
+      onChange(selectedSkills.filter((item) => item !== skill));
     } else {
       onChange([...selectedSkills, skill]);
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Selected skills summary */}
+    <div className="space-y-4">
       <div>
-        <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
-          Selected Skills ({selectedSkills.length})
-        </label>
+        <p className="label">Selected skills</p>
         {selectedSkills.length === 0 ? (
-          <p className="text-xs text-slate-400 italic bg-cream/30 border border-dashed border-beige rounded-lg p-3">
-            No skills selected yet. Click skills below to add them to your profile.
-          </p>
+          <p className="text-sm text-muted">Pick a few skills teammates can search for.</p>
         ) : (
-          <div className="flex flex-wrap gap-2 bg-cream/30 border border-beige rounded-lg p-3">
-            {selectedSkills.map(skill => (
+          <div className="flex flex-wrap gap-1.5">
+            {selectedSkills.map((skill) => (
               <button
                 key={skill}
                 type="button"
                 onClick={() => toggleSkill(skill)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-primary text-ink hover:bg-primary-hover shadow-sm transition-all"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-2.5 py-1 text-sm text-accent-text"
               >
                 {skill}
-                <span className="text-ink opacity-80 text-[11px]">✕</span>
+                <X size={12} />
               </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Grid of skill categories */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {SKILL_CATEGORIES.map(category => (
-          <div key={category.name} className="border border-beige rounded-xl p-4 bg-cream/40">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">
-              {category.name}
-            </h4>
-            <div className="flex flex-wrap gap-2">
-              {category.skills.map(skill => {
-                const isSelected = selectedSkills.includes(skill);
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {SKILL_GROUPS.map((group) => (
+          <div key={group.name} className="rounded-lg border border-line p-3">
+            <p className="label">{group.name}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {group.skills.map((skill) => {
+                const selected = selectedSkills.includes(skill);
                 return (
                   <button
                     key={skill}
                     type="button"
                     onClick={() => toggleSkill(skill)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                      isSelected
-                        ? 'bg-primary text-ink border border-primary/30 shadow-sm'
-                        : 'bg-cream text-brown border border-beige hover:bg-beige/40'
+                    className={`rounded-lg border px-2.5 py-1 text-sm transition-colors ${
+                      selected
+                        ? 'border-accent bg-accent-soft text-accent-text'
+                        : 'border-line text-muted hover:bg-subtle hover:text-fg'
                     }`}
                   >
                     {skill}

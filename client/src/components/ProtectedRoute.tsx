@@ -8,9 +8,9 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, loading } = useAuthStore();
+  const { isAuthenticated, initialized } = useAuthStore();
 
-  if (loading) {
+  if (!initialized) {
     return <RouteFallback />;
   }
 

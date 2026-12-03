@@ -16,6 +16,8 @@ model User {
   branch                String?
   bio                   String?
   profilePicture        String                 @default("https://api.dicebear.com/7.x/initials/svg?seed=HackMatch")
+  avatar                String?                // data:image/webp;base64,... (256x256, <=150 KB)
+  hasAvatar             Boolean                @default(false)
   skills                String                 @default("[]") // JSON string of string[]
   experience            String                 @default("beginner") // beginner, intermediate, advanced
   githubUrl             String?

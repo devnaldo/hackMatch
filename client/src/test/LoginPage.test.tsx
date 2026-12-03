@@ -14,7 +14,7 @@ import { useAuthStore } from '../store/authStore';
 
 beforeEach(() => {
   post.mockReset();
-  useAuthStore.setState({ user: null, token: null, isAuthenticated: false, loading: false, error: null });
+  useAuthStore.setState({ user: null, token: null, isAuthenticated: false, initialized: true, loading: false, error: null });
 });
 
 describe('LoginPage', () => {

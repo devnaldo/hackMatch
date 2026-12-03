@@ -4,7 +4,7 @@ import { createApp } from '../src/app';
 export const app = createApp();
 
 export const DEMO_PASSWORD = 'Demo1234!';
-export const ADMIN_EMAIL = 'aisha.rahman@hackmatch.dev';
+export const AISHA_EMAIL = 'aisha.rahman@hackmatch.dev';
 export const PRIYA_EMAIL = 'priya.menon@example.com';
 export const MARCUS_EMAIL = 'marcus.lee@example.com';
 

@@ -13,6 +13,7 @@ import LandingPage from '../pages/LandingPage';
 
 const hackathon = {
   _id: '22222222-2222-4222-8222-222222222221',
+  id: '22222222-2222-4222-8222-222222222221',
   title: 'NovaHack 2027',
   organizer: 'Nova Labs',
   description: 'A 48-hour sprint.',
@@ -24,21 +25,16 @@ const hackathon = {
   teamSize: { min: 2, max: 4 },
   tags: ['AI', 'Web'],
   isActive: true,
-  createdAt: '2026-12-01T00:00:00.000Z',
-  updatedAt: '2026-12-01T00:00:00.000Z',
 };
 
 beforeEach(() => {
-  get.mockImplementation((url: string) => {
-    if (url.startsWith('/hackathons')) return Promise.resolve({ data: { data: [hackathon] } });
-    if (url.startsWith('/teams')) return Promise.resolve({ data: { data: { teams: [], pagination: { total: 4 } } } });
-    if (url.startsWith('/ideas')) return Promise.resolve({ data: { data: [{ _id: '1' }, { _id: '2' }] } });
-    return Promise.resolve({ data: { data: [] } });
+  get.mockResolvedValue({
+    data: { data: { hackathons: [hackathon], pagination: { total: 1, page: 1, limit: 3, pages: 1 } } },
   });
 });
 
 describe('LandingPage', () => {
-  it('renders the headline and real upcoming hackathons', async () => {
+  it('renders one headline, two calls to action, and real upcoming hackathons', async () => {
     render(
       <MemoryRouter>
         <LandingPage />
@@ -46,20 +42,24 @@ describe('LandingPage', () => {
     );
 
     expect(screen.getByRole('heading', { name: /find your hackathon team/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Find a team' })).toHaveAttribute('href', '/teams');
+    expect(screen.getByRole('link', { name: 'Host a team' })).toHaveAttribute('href', '/teams/create');
     expect(await screen.findByText('NovaHack 2027')).toBeInTheDocument();
-    expect(screen.getByText('Open teams')).toBeInTheDocument();
-    expect(screen.getAllByText('Project ideas').length).toBeGreaterThan(0);
   });
 
-  it('does not render invented social-proof numbers', async () => {
+  it('shows the three how-it-works steps and no invented social proof', async () => {
     render(
       <MemoryRouter>
         <LandingPage />
       </MemoryRouter>
     );
 
+    for (const title of ['Create a profile', 'Find a team', 'Build together']) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    }
+
     await screen.findByText('NovaHack 2027');
     expect(screen.queryByText(/140\+/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/48 complete teams/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/project ideas/i)).not.toBeInTheDocument();
   });
 });

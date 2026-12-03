@@ -1,37 +1,28 @@
-# 💻 HackMatch — Frontend Client
+# HackMatch client
 
-The frontend client for **HackMatch**, built using **React 19**, **TypeScript**, **Vite**, and **Tailwind CSS**.
+React 19 + TypeScript + Vite frontend for HackMatch.
 
----
+## Scripts
 
-## 🚀 Overview
+- `npm run dev` — start the Vite dev server (port 3000)
+- `npm run build` — type-check and build for production
+- `npm run lint` — run ESLint
+- `npm test` — run component tests
+- `npm run test:coverage` — component tests with coverage
 
-The client interface provides a real-time, responsive experience for hackathon participants and team leaders.
+## Configuration
 
-### Key Capabilities:
-- **Smart Teammate Matching**: View algorithmic compatibility scores and match recommendations.
-- **Real-Time Team Chat**: Socket.IO-powered chat room with active typing indicators and persistent message logs.
-- **Hackathon Explorer**: Discover active hackathons, filter by date or track, and signal participation.
-- **Project Ideation Board**: Submit, browse, and upvote ideas with live vote counts.
-- **Team Management**: Create teams, invite members by email, and manage incoming join requests.
-- **Modern State Management**: Global auth and real-time notification feeds handled by lightweight Zustand stores.
+Set `VITE_API_URL` to the backend origin:
 
----
+```bash
+VITE_API_URL="http://localhost:5000"
+```
 
-## 🛠️ Tech Stack
+## Structure
 
-- **Framework**: React 19 + TypeScript
-- **Build Tool**: Vite 5
-- **Styling**: Tailwind CSS
-- **Icons**: Lucide React
-- **HTTP Client**: Axios (with automatic JWT bearer token interceptors)
-- **Real-Time Client**: Socket.IO Client
-- **State Stores**: Zustand
+- `src/pages` — landing, hackathons, people, teams, requests, profile, auth
+- `src/components` — shared cards, navigation, avatar, theme toggle, forms
+- `src/store` — auth, server status, and toast state
+- `src/utils` — avatar processing, date and error formatting
 
----
-
-## 📦 Scripts
-
-- `npm run dev`: Launch local Vite development server
-- `npm run build`: Type-check (`tsc -b`) and bundle for production
-- `npm run preview`: Preview production build locally
+See the repository root `README.md` for setup, demo logins, tests, and deployment.

@@ -1,43 +1,34 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
-import { cache } from '../config/redis';
-import { formatHackathon } from '../utils/formatters';
+import { cache } from '../config/cache';
+import { formatHackathonDetail, formatHackathonSummary } from '../utils/formatters';
+import { hackathonSummarySelect } from '../utils/queries';
 import { AuthRequest } from '../middleware/auth';
 
 export async function getHackathons(req: Request, res: Response) {
   try {
-    const { search, mode, active, upcoming, tag } = req.query as {
+    const { search, mode, active, upcoming, tag, page, limit } = req.query as unknown as {
       search?: string;
       mode?: string;
       active?: string;
       upcoming?: string;
       tag?: string;
+      page: number;
+      limit: number;
     };
 
-    const cacheKey = `hackathons_query:${search || ''}:${mode || ''}:${active || ''}:${upcoming || ''}:${tag || ''}`;
+    const cacheKey = `hackathons_query:${search || ''}:${mode || ''}:${active || ''}:${upcoming || ''}:${tag || ''}:${page}:${limit}`;
     const cached = await cache.get(cacheKey);
     if (cached) {
       return res.status(200).json(cached);
     }
 
+    const skip = (page - 1) * limit;
     const where: any = {};
-
-    if (active === 'true') {
-      where.isActive = true;
-    }
-
-    if (mode) {
-      where.mode = mode;
-    }
-
-    if (tag) {
-      where.tags = { contains: tag, mode: 'insensitive' };
-    }
-
-    if (upcoming === 'true') {
-      where.date = { gte: new Date().toISOString().slice(0, 10) };
-    }
-
+    if (active === 'true') where.isActive = true;
+    if (mode) where.mode = mode;
+    if (tag) where.tags = { contains: tag, mode: 'insensitive' };
+    if (upcoming === 'true') where.date = { gte: new Date().toISOString().slice(0, 10) };
     if (search) {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
@@ -46,20 +37,34 @@ export async function getHackathons(req: Request, res: Response) {
       ];
     }
 
-    const hackathons = await prisma.hackathon.findMany({
-      where,
-      orderBy: { date: 'asc' },
-    });
+    const [hackathons, total] = await Promise.all([
+      prisma.hackathon.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { date: 'asc' },
+        select: hackathonSummarySelect,
+      }),
+      prisma.hackathon.count({ where }),
+    ]);
 
     const payload = {
       success: true,
-      data: hackathons.map(formatHackathon),
+      data: {
+        hackathons: hackathons.map(formatHackathonSummary),
+        pagination: {
+          total,
+          page,
+          limit,
+          pages: Math.ceil(total / limit),
+        },
+      },
       message: 'Hackathons retrieved successfully.',
     };
     await cache.set(cacheKey, payload, 60);
 
     return res.status(200).json(payload);
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch hackathons.' });
   }
 }
@@ -67,19 +72,26 @@ export async function getHackathons(req: Request, res: Response) {
 export async function getHackathonById(req: Request, res: Response) {
   try {
     const { id } = req.params;
+    const cacheKey = `hackathon_detail:${id}`;
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
 
     const hackathon = await prisma.hackathon.findUnique({ where: { id } });
-
     if (!hackathon) {
       return res.status(404).json({ success: false, data: null, message: 'Hackathon not found.' });
     }
 
-    return res.status(200).json({
+    const payload = {
       success: true,
-      data: formatHackathon(hackathon),
+      data: formatHackathonDetail(hackathon),
       message: 'Hackathon details retrieved.',
-    });
-  } catch (error: any) {
+    };
+    await cache.set(cacheKey, payload, 60);
+
+    return res.status(200).json(payload);
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch hackathon.' });
   }
 }
@@ -93,7 +105,7 @@ export async function registerForHackathon(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    const hackathon = await prisma.hackathon.findUnique({ where: { id } });
+    const hackathon = await prisma.hackathon.findUnique({ where: { id }, select: { id: true } });
     if (!hackathon) {
       return res.status(404).json({ success: false, data: null, message: 'Hackathon not found.' });
     }
@@ -106,7 +118,6 @@ export async function registerForHackathon(req: AuthRequest, res: Response) {
       await prisma.hackathonParticipant.delete({
         where: { hackathonId_userId: { hackathonId: id, userId } },
       });
-
       return res.status(200).json({
         success: true,
         data: { isRegistered: false },
@@ -115,13 +126,12 @@ export async function registerForHackathon(req: AuthRequest, res: Response) {
     }
 
     await prisma.hackathonParticipant.create({ data: { hackathonId: id, userId } });
-
     return res.status(200).json({
       success: true,
       data: { isRegistered: true },
       message: 'Registered for hackathon successfully.',
     });
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to register for hackathon.' });
   }
 }

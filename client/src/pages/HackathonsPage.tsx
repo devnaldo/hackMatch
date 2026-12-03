@@ -1,149 +1,166 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Award, Loader2, RefreshCw } from 'lucide-react';
 import api from '../api';
-import { Hackathon } from '../types';
+import { HackathonSummary, Pagination as PaginationInfo } from '../types';
 import HackathonCard from '../components/HackathonCard';
+import Pagination from '../components/Pagination';
+import EmptyState from '../components/EmptyState';
 
-const HACKATHON_TAGS = ['AI', 'Web', 'Blockchain', 'Finance', 'Security', 'Go', 'Python', 'Machine Learning'];
+const MODES = [
+  { value: '', label: 'All modes' },
+  { value: 'online', label: 'Online' },
+  { value: 'offline', label: 'In person' },
+  { value: 'hybrid', label: 'Hybrid' },
+];
 
 const HackathonsPage: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [hackathons, setHackathons] = useState<Hackathon[]>([]);
+  const [hackathons, setHackathons] = useState<HackathonSummary[]>([]);
+  const [pagination, setPagination] = useState<PaginationInfo | null>(null);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [mode, setMode] = useState('');
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-
-  // Filters state
-  const [selectedMode, setSelectedMode] = useState(searchParams.get('mode') || '');
-  const [selectedTag, setSelectedTag] = useState(searchParams.get('tag') || '');
-  const [upcomingOnly, setUpcomingOnly] = useState(searchParams.get('upcoming') === 'true');
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchHackathons = async () => {
-      setLoading(true);
-      try {
-        const queryParams = new URLSearchParams();
-        if (selectedMode) queryParams.append('mode', selectedMode);
-        if (selectedTag) queryParams.append('tag', selectedTag);
-        if (upcomingOnly) queryParams.append('upcoming', 'true');
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-        const response = await api.get(`/hackathons?${queryParams.toString()}`, { cacheTtl: 60000 });
-        setHackathons(response.data.data);
-      } catch (error) {
-        console.error('Failed to load hackathons:', error);
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const response = await api.get('/hackathons', {
+          params: {
+            page,
+            limit: 9,
+            search: debouncedSearch || undefined,
+            mode: mode || undefined,
+          },
+          cacheTtl: 30000,
+        });
+        if (cancelled) return;
+        setHackathons(response.data.data.hackathons);
+        setPagination(response.data.data.pagination);
+      } catch {
+        if (!cancelled) {
+          setHackathons([]);
+          setError('Could not load hackathons. Try again in a moment.');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    fetchHackathons();
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, mode, page]);
 
-    // Synchronize search params in URL
-    const newParams: Record<string, string> = {};
-    if (selectedMode) newParams.mode = selectedMode;
-    if (selectedTag) newParams.tag = selectedTag;
-    if (upcomingOnly) newParams.upcoming = 'true';
-    setSearchParams(newParams);
-  }, [selectedMode, selectedTag, upcomingOnly, setSearchParams]);
-
-  const handleResetFilters = () => {
-    setSelectedMode('');
-    setSelectedTag('');
-    setUpcomingOnly(false);
-  };
+  const hasFilters = Boolean(search || mode);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left">
-      {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-xl sm:text-2xl font-bold text-brown tracking-tight">Browse Hackathons</h1>
-        <p className="text-slate-500 text-xs mt-1">
-          Explore upcoming innovation summits and competitions. Expression of interest will match you to teams.
-        </p>
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-fg">Hackathons</h1>
+          <p className="mt-1 text-sm text-muted">Pick an event, then find a team that fits.</p>
+        </div>
       </div>
 
-      {/* Filters Panel */}
-      <div className="bg-cream/40 border border-beige rounded-2xl p-5 shadow-sm mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-          {/* Mode select */}
-          <div className="text-left">
-            <label className="text-[11px] uppercase font-bold text-slate-400 block mb-1">Mode</label>
-            <select
-              value={selectedMode}
-              onChange={(e) => setSelectedMode(e.target.value)}
-              className="px-3 py-2 bg-cream border border-beige rounded-xl text-xs font-semibold text-brown focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
-            >
-              <option value="">All Modes</option>
-              <option value="online">Online</option>
-              <option value="offline">Offline</option>
-              <option value="hybrid">Hybrid</option>
-            </select>
-          </div>
-
-          {/* Tags selection */}
-          <div className="text-left">
-            <label className="text-[11px] uppercase font-bold text-slate-400 block mb-1">Domain Tag</label>
-            <select
-              value={selectedTag}
-              onChange={(e) => setSelectedTag(e.target.value)}
-              className="px-3 py-2 bg-cream border border-beige rounded-xl text-xs font-semibold text-brown focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
-            >
-              <option value="">All Tech Domains</option>
-              {HACKATHON_TAGS.map(tag => (
-                <option key={tag} value={tag}>{tag}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Upcoming toggle */}
-          <div className="flex items-center gap-2 mt-4 md:mt-2">
-            <input
-              id="upcoming"
-              type="checkbox"
-              checked={upcomingOnly}
-              onChange={(e) => setUpcomingOnly(e.target.checked)}
-              className="w-4 h-4 rounded text-brown focus:ring-brown border-beige bg-cream"
-            />
-            <label htmlFor="upcoming" className="text-xs font-semibold text-slate-400">
-              Upcoming Events Only
-            </label>
-          </div>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <label htmlFor="hackathon-search" className="label">
+            Search hackathons
+          </label>
+          <input
+            id="hackathon-search"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="input"
+            placeholder="Event or organizer"
+          />
         </div>
-
-        {/* Reset */}
-        <button
-          onClick={handleResetFilters}
-          className="inline-flex items-center gap-1.5 px-4 py-2 border border-beige hover:bg-beige/40 text-brown rounded-xl text-xs font-semibold transition-colors"
-        >
-          <RefreshCw size={12} /> Reset
-        </button>
-      </div>
-
-      {/* Main Grid View */}
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-2">
-          <Loader2 className="animate-spin text-brown" size={32} />
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Loading…</p>
-        </div>
-      ) : hackathons.length === 0 ? (
-        <div className="bg-cream/40 border border-beige rounded-2xl p-12 text-center shadow-sm max-w-md mx-auto">
-          <Award size={32} className="text-brown/20 mx-auto mb-4" />
-          <h3 className="text-sm font-bold text-brown">No Hackathons Found</h3>
-          <p className="text-slate-500 text-xs mt-1.5 leading-relaxed font-semibold">
-            No events match your current filters. Reset filters or search for another term to explore opportunities.
-          </p>
-          <button
-            onClick={handleResetFilters}
-            className="mt-6 px-4 py-2 bg-primary hover:bg-primary-hover text-ink rounded-xl text-xs font-bold shadow-sm"
+        <div className="sm:w-48">
+          <label htmlFor="hackathon-mode" className="label">
+            Mode
+          </label>
+          <select
+            id="hackathon-mode"
+            value={mode}
+            onChange={(event) => {
+              setMode(event.target.value);
+              setPage(1);
+            }}
+            className="input"
           >
-            Clear Filters
-          </button>
+            {MODES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {hackathons.map((hackathon) => (
-            <HackathonCard key={hackathon._id} hackathon={hackathon} />
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-6 rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger">
+          {error}
+        </p>
+      )}
+
+      {loading ? (
+        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <div key={index} className="card p-5">
+              <div className="skeleton h-4 w-16" />
+              <div className="mt-4 skeleton h-5 w-3/4" />
+              <div className="mt-2 skeleton h-3 w-1/2" />
+              <div className="mt-4 skeleton h-3 w-full" />
+              <div className="mt-2 skeleton h-3 w-5/6" />
+            </div>
           ))}
         </div>
+      ) : hackathons.length === 0 ? (
+        <div className="mt-8">
+          <EmptyState
+            title="No hackathons found"
+            description={hasFilters ? 'Try a different search or mode.' : 'New events will appear here when they are listed.'}
+            action={
+              hasFilters ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setMode('');
+                    setPage(1);
+                  }}
+                  className="btn btn-secondary"
+                >
+                  Clear filters
+                </button>
+              ) : undefined
+            }
+          />
+        </div>
+      ) : (
+        <>
+          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {hackathons.map((hackathon) => (
+              <HackathonCard key={hackathon._id} hackathon={hackathon} />
+            ))}
+          </div>
+          {pagination && <Pagination page={pagination.page} pages={pagination.pages} onChange={setPage} />}
+        </>
       )}
     </div>
   );

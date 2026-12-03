@@ -1,7 +1,8 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { useServerStore } from '../store/serverStore';
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || window.location.origin;
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : window.location.origin);
 
 const requestCache = new Map<string, { data: unknown; expires: number }>();
 
@@ -11,7 +12,14 @@ interface CacheableConfig extends AxiosRequestConfig {
 
 function cacheKey(config: AxiosRequestConfig): string {
   const token = localStorage.getItem('hackmatch_token') || 'anon';
-  return `${config.method}|${config.url}|${token}`;
+  const params = config.params
+    ? JSON.stringify(
+        Object.keys(config.params)
+          .sort()
+          .map((key) => [key, (config.params as Record<string, unknown>)[key]])
+      )
+    : '';
+  return `${config.method}|${config.url}|${params}|${token}`;
 }
 
 export function clearApiCache() {

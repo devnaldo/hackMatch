@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
-import { cache } from '../config/redis';
-import { formatUser } from '../utils/formatters';
+import { cache } from '../config/cache';
+import { formatUserDetail, formatUserSummary } from '../utils/formatters';
+import { AVATAR_MIME, parseAvatarDataUrl } from '../utils/avatar';
+import { userDetailSelect, userSummarySelect } from '../utils/queries';
 import { AuthRequest } from '../middleware/auth';
 
 export async function getUsers(req: Request, res: Response) {
@@ -26,19 +28,9 @@ export async function getUsers(req: Request, res: Response) {
     const skip = (pageNum - 1) * limitNum;
 
     const where: any = { isBanned: false };
-
-    if (available === 'true') {
-      where.isAvailable = true;
-    }
-
-    if (experience) {
-      where.experience = experience;
-    }
-
-    if (skill) {
-      where.skills = { contains: skill, mode: 'insensitive' };
-    }
-
+    if (available === 'true') where.isAvailable = true;
+    if (experience) where.experience = experience;
+    if (skill) where.skills = { contains: skill, mode: 'insensitive' };
     if (search) {
       where.OR = [
         { name: { contains: search, mode: 'insensitive' } },
@@ -54,11 +46,7 @@ export async function getUsers(req: Request, res: Response) {
         skip,
         take: limitNum,
         orderBy: { createdAt: 'desc' },
-        include: {
-          teamMemberships: true,
-          hackathonRegistrations: true,
-          badges: true,
-        },
+        select: userSummarySelect,
       }),
       prisma.user.count({ where }),
     ]);
@@ -66,7 +54,7 @@ export async function getUsers(req: Request, res: Response) {
     const payload = {
       success: true,
       data: {
-        users: users.map((user) => formatUser(user)),
+        users: users.map(formatUserSummary),
         pagination: {
           total,
           page: pageNum,
@@ -79,49 +67,15 @@ export async function getUsers(req: Request, res: Response) {
     await cache.set(cacheKey, payload, 30);
 
     return res.status(200).json(payload);
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch users.' });
-  }
-}
-
-export async function lookupUserByEmail(req: AuthRequest, res: Response) {
-  try {
-    const { email } = req.query as { email?: string };
-    if (!email) {
-      return res.status(400).json({ success: false, data: null, message: 'An email address is required.' });
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() },
-      select: { id: true, name: true, college: true, profilePicture: true },
-    });
-
-    if (!user) {
-      return res.status(404).json({ success: false, data: null, message: 'No user found with this email address.' });
-    }
-
-    return res.status(200).json({
-      success: true,
-      data: { _id: user.id, id: user.id, name: user.name, college: user.college, profilePicture: user.profilePicture },
-      message: 'User found.',
-    });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, data: null, message: 'Failed to look up user.' });
   }
 }
 
 export async function getUserById(req: Request, res: Response) {
   try {
     const { id } = req.params;
-
-    const user = await prisma.user.findUnique({
-      where: { id },
-      include: {
-        teamMemberships: true,
-        hackathonRegistrations: true,
-        badges: true,
-      },
-    });
+    const user = await prisma.user.findUnique({ where: { id }, select: userDetailSelect });
 
     if (!user) {
       return res.status(404).json({ success: false, data: null, message: 'User not found.' });
@@ -129,11 +83,32 @@ export async function getUserById(req: Request, res: Response) {
 
     return res.status(200).json({
       success: true,
-      data: formatUser(user),
+      data: formatUserDetail(user),
       message: 'User details retrieved.',
     });
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch user.' });
+  }
+}
+
+export async function getAvatar(req: Request, res: Response) {
+  try {
+    const { id } = req.params;
+    const user = await prisma.user.findUnique({ where: { id }, select: { avatar: true } });
+    const buffer = parseAvatarDataUrl(user?.avatar);
+
+    if (!buffer) {
+      return res.status(404).json({ success: false, data: null, message: 'Avatar not found.' });
+    }
+
+    res.set({
+      'Content-Type': AVATAR_MIME,
+      'Content-Length': String(buffer.length),
+      'Cache-Control': 'public, max-age=86400, immutable',
+    });
+    return res.status(200).send(buffer);
+  } catch {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch avatar.' });
   }
 }
 
@@ -144,14 +119,13 @@ export async function updateProfile(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    const { name, college, branch, bio, profilePicture, skills, experience, githubUrl, linkedinUrl, portfolioUrl, isAvailable } = req.body;
+    const { name, college, branch, bio, avatar, skills, experience, githubUrl, linkedinUrl, portfolioUrl, isAvailable } = req.body;
 
     const dataToUpdate: any = {};
     if (name !== undefined) dataToUpdate.name = name;
     if (college !== undefined) dataToUpdate.college = college;
     if (branch !== undefined) dataToUpdate.branch = branch;
     if (bio !== undefined) dataToUpdate.bio = bio;
-    if (profilePicture !== undefined) dataToUpdate.profilePicture = profilePicture;
     if (skills !== undefined) dataToUpdate.skills = JSON.stringify(Array.isArray(skills) ? skills : []);
     if (experience !== undefined) dataToUpdate.experience = experience;
     if (githubUrl !== undefined) dataToUpdate.githubUrl = githubUrl;
@@ -159,24 +133,34 @@ export async function updateProfile(req: AuthRequest, res: Response) {
     if (portfolioUrl !== undefined) dataToUpdate.portfolioUrl = portfolioUrl;
     if (isAvailable !== undefined) dataToUpdate.isAvailable = Boolean(isAvailable);
 
+    if (avatar !== undefined) {
+      if (avatar === null || avatar === '') {
+        dataToUpdate.avatar = null;
+        dataToUpdate.hasAvatar = false;
+      } else {
+        dataToUpdate.avatar = avatar;
+        dataToUpdate.hasAvatar = true;
+      }
+    }
+
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: dataToUpdate,
-      include: {
-        teamMemberships: true,
-        hackathonRegistrations: true,
-        badges: true,
-      },
+      select: userDetailSelect,
     });
 
-    await cache.delPattern('users_query');
+    await Promise.all([
+      cache.delPattern('users_query'),
+      cache.delPattern('teams_query'),
+      cache.delPattern('team_detail'),
+    ]);
 
     return res.status(200).json({
       success: true,
-      data: formatUser(updatedUser, true),
+      data: formatUserDetail(updatedUser, true),
       message: 'Profile updated successfully.',
     });
-  } catch (error: any) {
+  } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to update profile.' });
   }
 }

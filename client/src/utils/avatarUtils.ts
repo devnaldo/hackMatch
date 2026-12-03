@@ -1,35 +1,94 @@
-/**
- * Centralized utility for generating Dicebear avatar URLs.
- * All avatar fallback generation in the frontend should use this function
- * to ensure consistent styling across the platform.
- */
+import { User } from '../types';
+import { API_BASE_URL } from '../api';
 
-const DICEBEAR_BASE = 'https://api.dicebear.com/7.x/initials/svg?seed=';
-const BACKGROUND_COLORS = 'FAF8F5,F4F1EC,E7E2DA,ECE8E1,E8EBE4';
-const TEXT_COLOR = '2D2D2D';
+export const AVATAR_MAX_BYTES = 150 * 1024;
+export const AVATAR_SIZE = 256;
+export const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
-/**
- * Generates a Dicebear initials avatar URL with the HackMatch color scheme.
- *
- * @param name - The user's display name (defaults to 'User' if not provided)
- * @returns A complete Dicebear avatar URL with correct background and text colors
- */
-export function getAvatarUrl(name: string = 'User'): string {
-  const encodedName = encodeURIComponent(name);
-  return `${DICEBEAR_BASE}${encodedName}&backgroundColor=${BACKGROUND_COLORS}&textColor=${TEXT_COLOR}`;
+const AVATAR_COLORS = ['#4f46e5', '#0f766e', '#9a3412', '#7c3aed', '#1d4ed8', '#be123c', '#065f46', '#4338ca'];
+
+export function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+  return `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`.toUpperCase();
+}
+
+export function getAvatarColor(name: string): string {
+  let hash = 0;
+  for (let index = 0; index < name.length; index += 1) {
+    hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+  }
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+export function validateAvatarFile(file: File): string | null {
+  if (!AVATAR_TYPES.includes(file.type)) {
+    return 'Choose a PNG, JPG, or WEBP image.';
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    return 'The original image must be smaller than 5 MB.';
+  }
+  return null;
+}
+
+export function getAvatarUrl(user: Pick<User, '_id' | 'hasAvatar' | 'updatedAt'>): string {
+  return `${API_BASE_URL}/api/users/${user._id}/avatar?v=${encodeURIComponent(user.updatedAt || '')}`;
+}
+
+function loadImage(dataUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Could not read that image.'));
+    image.src = dataUrl;
+  });
+}
+
+function readFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Could not read that file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function base64Bytes(dataUrl: string): number {
+  const base64 = dataUrl.split(',')[1] || '';
+  return Math.floor((base64.length * 3) / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0);
 }
 
 /**
- * Returns the user's profile picture URL, or generates a fallback
- * Dicebear avatar if the profile picture is missing.
- *
- * @param profilePicture - The user's stored profile picture URL (may be null/undefined)
- * @param name - The user's display name for fallback avatar generation
- * @returns A valid avatar URL
+ * Center-crops an image to a 256x256 square, converts it to WEBP, and lowers
+ * quality until the result fits the 150 KB budget.
  */
-export function getAvatarUrlWithFallback(profilePicture?: string | null, name: string = 'User'): string {
-  if (profilePicture) {
-    return profilePicture;
+export async function processAvatarFile(file: File): Promise<string> {
+  const validationError = validateAvatarFile(file);
+  if (validationError) throw new Error(validationError);
+
+  const source = await loadImage(await readFile(file));
+  const side = Math.min(source.width, source.height);
+  const sx = (source.width - side) / 2;
+  const sy = (source.height - side) / 2;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = AVATAR_SIZE;
+  canvas.height = AVATAR_SIZE;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Your browser could not process this image.');
+
+  context.drawImage(source, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+
+  for (const quality of [0.9, 0.8, 0.7, 0.6, 0.5]) {
+    const dataUrl = canvas.toDataURL('image/webp', quality);
+    if (!dataUrl.startsWith('data:image/webp')) {
+      throw new Error('Your browser could not convert this image to WEBP.');
+    }
+    if (base64Bytes(dataUrl) <= AVATAR_MAX_BYTES) {
+      return dataUrl;
+    }
   }
-  return getAvatarUrl(name);
+
+  throw new Error('That image is still over 150 KB after resizing. Try a simpler image.');
 }

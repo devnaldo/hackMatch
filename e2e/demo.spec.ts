@@ -1,49 +1,60 @@
 import { test, expect, Page } from '@playwright/test';
 
 const PASSWORD = 'Demo1234!';
-const ADMIN_EMAIL = 'aisha.rahman@hackmatch.dev';
-const PRIYA_EMAIL = 'priya.menon@example.com';
+const AISHA_EMAIL = 'aisha.rahman@hackmatch.dev';
 const MARCUS_EMAIL = 'marcus.lee@example.com';
 
 async function login(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel(/email address/i).fill(email);
   await page.getByLabel(/^password$/i).fill(PASSWORD);
-  await page.getByRole('button', { name: /sign in/i }).click();
+  await page.getByRole('button', { name: /^sign in$/i }).click();
   await page.waitForURL('**/dashboard');
 }
 
-test('demo user can log in and log out', async ({ page }) => {
-  await login(page, ADMIN_EMAIL);
-  await expect(page).toHaveURL(/\/dashboard$/);
+async function register(page: Page, name: string, email: string) {
+  await page.goto('/register');
+  await page.getByLabel(/full name/i).fill(name);
+  await page.getByLabel(/email address/i).fill(email);
+  await page.getByLabel(/^password$/i).fill('Password123');
+  await page.getByLabel(/^college$/i).fill('Test University');
+  await page.getByRole('button', { name: /create account/i }).click();
+  await page.waitForURL('**/dashboard');
+}
 
-  await page.getByRole('button', { name: /aisha/i }).click();
-  await page.getByRole('button', { name: /log out/i }).click();
-  await expect(page.getByRole('link', { name: /sign in/i })).toBeVisible();
+test('demo user can sign in and sign out', async ({ page }) => {
+  await login(page, AISHA_EMAIL);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+  await page.getByRole('button', { name: /account menu/i }).click();
+  await page.getByRole('menuitem', { name: /log out/i }).click();
+
   await expect(page).not.toHaveURL(/\/dashboard/);
+  await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible();
 });
 
 test('visitor can browse hackathons and open a detail page', async ({ page }) => {
   await page.goto('/hackathons');
-  await expect(page.getByRole('heading', { name: 'Browse Hackathons' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hackathons' })).toBeVisible();
 
   await page.getByRole('link', { name: 'NovaHack 2027' }).first().click();
   await page.waitForURL(/\/hackathons\/.+/);
   await expect(page.getByRole('heading', { name: 'NovaHack 2027' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /find a team for this event/i })).toBeVisible();
 });
 
-test('member can post a project idea', async ({ page }) => {
-  const title = `E2E Idea ${Date.now()}`;
+test('theme toggle applies immediately and survives a reload', async ({ page }) => {
+  await page.goto('/');
+  const initial = await page.locator('html').getAttribute('data-theme');
+  const toggle = page.locator('header').getByRole('button', { name: /switch to .* theme/i }).first();
 
-  await login(page, PRIYA_EMAIL);
-  await page.goto('/ideas');
-  await page.getByRole('button', { name: /pitch project brief/i }).click();
+  await toggle.click();
+  const next = initial === 'dark' ? 'light' : 'dark';
+  await expect(page.locator('html')).toHaveAttribute('data-theme', next);
+  expect(await page.evaluate(() => localStorage.getItem('hackmatch-theme'))).toBe(next);
 
-  await page.getByLabel(/project title/i).fill(title);
-  await page.getByLabel(/brief description/i).fill('An automated end-to-end test idea with a realistic description.');
-  await page.getByRole('button', { name: /post brief/i }).click();
-
-  await expect(page.getByText(title)).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', next);
 });
 
 test('member can create a team and land on its detail page', async ({ page }) => {
@@ -52,9 +63,52 @@ test('member can create a team and land on its detail page', async ({ page }) =>
   await login(page, MARCUS_EMAIL);
   await page.goto('/teams/create');
   await page.getByLabel(/team name/i).fill(teamName);
-  await page.getByLabel(/team description/i).fill('A team created by the automated end-to-end suite for validation.');
+  await page.getByLabel(/^description$/i).fill('A team created by the automated end-to-end suite for validation.');
   await page.getByRole('button', { name: /create team/i }).click();
 
-  await page.waitForURL(/\/teams\/.+/);
+  await page.waitForURL(/\/teams\/[0-9a-f]{8}-[0-9a-f]{4}-/);
   await expect(page.getByRole('heading', { name: teamName })).toBeVisible();
+});
+
+test('core journey: sign up, host a team, request to join, accept', async ({ browser }) => {
+  const stamp = Date.now();
+  const teamName = `Journey Team ${stamp}`;
+  const leaderName = `Leader ${stamp}`;
+  const applicantName = `Applicant ${stamp}`;
+  const leaderEmail = `leader-${stamp}@example.com`;
+  const applicantEmail = `applicant-${stamp}@example.com`;
+
+  const leaderContext = await browser.newContext();
+  const applicantContext = await browser.newContext();
+  const leaderPage = await leaderContext.newPage();
+  const applicantPage = await applicantContext.newPage();
+
+  try {
+    await register(leaderPage, leaderName, leaderEmail);
+    await leaderPage.goto('/teams/create');
+    await leaderPage.getByLabel(/team name/i).fill(teamName);
+    await leaderPage.getByLabel(/^description$/i).fill('A team built during the end-to-end core journey test.');
+    await leaderPage.getByRole('button', { name: /create team/i }).click();
+    await leaderPage.waitForURL(/\/teams\/[0-9a-f]{8}-[0-9a-f]{4}-/);
+    const teamUrl = leaderPage.url();
+
+    await register(applicantPage, applicantName, applicantEmail);
+    await applicantPage.goto('/teams');
+    await applicantPage.getByLabel(/search teams/i).fill(teamName);
+    await applicantPage.getByRole('link', { name: teamName }).click();
+    await applicantPage.getByLabel(/message to the leader/i).fill('I can help with the backend.');
+    await applicantPage.getByRole('button', { name: /send join request/i }).click();
+    await expect(applicantPage.getByText(/join request sent to the team leader/i)).toBeVisible();
+
+    await leaderPage.goto('/dashboard');
+    await expect(leaderPage.getByText(applicantName)).toBeVisible();
+    await leaderPage.getByRole('button', { name: /^accept$/i }).click();
+    await expect(leaderPage.getByText(applicantName)).toBeHidden();
+
+    await leaderPage.goto(teamUrl);
+    await expect(leaderPage.getByText(applicantName)).toBeVisible();
+  } finally {
+    await leaderContext.close();
+    await applicantContext.close();
+  }
 });

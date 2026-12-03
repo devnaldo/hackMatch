@@ -1,19 +1,17 @@
 import React from 'react';
 
 interface EmptyStateProps {
-  icon?: React.ReactNode;
   title: string;
   description: string;
   action?: React.ReactNode;
 }
 
-const EmptyState: React.FC<EmptyStateProps> = ({ icon, title, description, action }) => {
+const EmptyState: React.FC<EmptyStateProps> = ({ title, description, action }) => {
   return (
-    <div className="card mx-auto max-w-md p-10 text-center">
-      {icon && <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-edge bg-panel-2 text-primary">{icon}</div>}
-      <h3 className="text-sm font-bold text-fg">{title}</h3>
-      <p className="mt-1.5 text-xs leading-relaxed text-muted">{description}</p>
-      {action && <div className="mt-6">{action}</div>}
+    <div className="card p-8 text-center">
+      <h2 className="text-sm font-semibold text-fg">{title}</h2>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{description}</p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 };

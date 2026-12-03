@@ -14,7 +14,7 @@ import { useAuthStore } from '../store/authStore';
 
 beforeEach(() => {
   post.mockReset();
-  useAuthStore.setState({ user: null, token: null, isAuthenticated: false, loading: false, error: null });
+  useAuthStore.setState({ user: null, token: null, isAuthenticated: false, initialized: true, loading: false, error: null });
 });
 
 describe('RegisterPage', () => {
@@ -26,7 +26,7 @@ describe('RegisterPage', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: /register account/i }));
+    await user.click(screen.getByRole('button', { name: /create account/i }));
     expect(await screen.findByText('Full name is required')).toBeInTheDocument();
   });
 
@@ -39,7 +39,7 @@ describe('RegisterPage', () => {
     );
 
     await user.type(screen.getByLabelText(/^password$/i), 'passwordonly');
-    await user.click(screen.getByRole('button', { name: /register account/i }));
+    await user.click(screen.getByRole('button', { name: /create account/i }));
 
     expect(await screen.findByText('Password must contain at least one number')).toBeInTheDocument();
   });

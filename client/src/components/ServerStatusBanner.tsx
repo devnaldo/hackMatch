@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { WifiOff, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useServerStore } from '../store/serverStore';
 import { API_BASE_URL } from '../api';
 
@@ -25,7 +25,7 @@ const ServerStatusBanner: React.FC = () => {
           }
         }
       } catch {
-        // keep waiting
+        // Keep polling while the free instance boots.
       }
     };
 
@@ -42,16 +42,11 @@ const ServerStatusBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 top-0 z-[100] flex items-center justify-center gap-3 border-b border-edge bg-panel-2 px-4 py-2 text-xs text-fg"
+      className="fixed inset-x-0 top-0 z-[100] flex items-center justify-center gap-3 border-b border-line bg-subtle px-4 py-2 text-sm text-fg"
     >
-      <WifiOff size={14} className="text-primary" />
-      <span>Server is waking up — this page will reload automatically.</span>
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        className="inline-flex items-center gap-1 rounded border border-edge px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-primary hover:bg-panel"
-      >
-        <RefreshCw size={11} /> Reload now
+      <span>Server is starting. This page will reload when it is ready.</span>
+      <button type="button" onClick={() => window.location.reload()} className="btn btn-secondary !h-7 !px-2 !text-xs">
+        <RefreshCw size={12} /> Reload
       </button>
     </div>
   );

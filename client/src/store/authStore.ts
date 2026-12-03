@@ -1,19 +1,21 @@
 import { create } from 'zustand';
 import api from '../api';
-import { User, ApiResponse } from '../types';
+import { ApiResponse, User } from '../types';
+
+export type ProfileUpdate = Partial<User> & { avatar?: string | null; password?: string };
 
 interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  initialized: boolean;
   loading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (data: Partial<User> & { password?: string }) => Promise<boolean>;
+  register: (data: ProfileUpdate) => Promise<boolean>;
   logout: () => void;
   fetchCurrentUser: () => Promise<void>;
-  updateProfile: (data: Partial<User>) => Promise<boolean>;
-  setProfilePicture: (url: string) => void;
+  updateProfile: (data: ProfileUpdate) => Promise<boolean>;
   clearError: () => void;
 }
 
@@ -21,6 +23,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: localStorage.getItem('hackmatch_token'),
   isAuthenticated: !!localStorage.getItem('hackmatch_token'),
+  initialized: false,
   loading: false,
   error: null,
 
@@ -29,18 +32,21 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const response = await api.post<ApiResponse<{ token: string; user: User }>>('/auth/login', { email, password });
       const { token, user } = response.data.data;
-      
+
       localStorage.setItem('hackmatch_token', token);
       set({
         token,
         user,
         isAuthenticated: true,
+        initialized: true,
         loading: false,
-        error: null
+        error: null,
       });
       return true;
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Login failed. Please check your credentials.';
+    } catch (err) {
+      const message =
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+        'Login failed. Please check your credentials.';
       set({ loading: false, error: message });
       return false;
     }
@@ -51,18 +57,20 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const response = await api.post<ApiResponse<{ token: string; user: User }>>('/auth/register', registerData);
       const { token, user } = response.data.data;
-      
+
       localStorage.setItem('hackmatch_token', token);
       set({
         token,
         user,
         isAuthenticated: true,
+        initialized: true,
         loading: false,
-        error: null
+        error: null,
       });
       return true;
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Registration failed.';
+    } catch (err) {
+      const message =
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Registration failed.';
       set({ loading: false, error: message });
       return false;
     }
@@ -74,15 +82,16 @@ export const useAuthStore = create<AuthState>((set) => ({
       token: null,
       user: null,
       isAuthenticated: false,
+      initialized: true,
       loading: false,
-      error: null
+      error: null,
     });
   },
 
   fetchCurrentUser: async () => {
     const token = localStorage.getItem('hackmatch_token');
     if (!token) {
-      set({ isAuthenticated: false, user: null });
+      set({ isAuthenticated: false, user: null, initialized: true, loading: false });
       return;
     }
 
@@ -92,7 +101,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({
         user: response.data.data,
         isAuthenticated: true,
-        loading: false
+        initialized: true,
+        loading: false,
       });
     } catch {
       localStorage.removeItem('hackmatch_token');
@@ -100,8 +110,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         token: null,
         user: null,
         isAuthenticated: false,
+        initialized: true,
         loading: false,
-        error: 'Session expired. Please login again.'
+        error: 'Session expired. Please sign in again.',
       });
     }
   },
@@ -113,21 +124,17 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({
         user: response.data.data,
         loading: false,
-        error: null
+        error: null,
       });
       return true;
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Failed to update profile.';
+    } catch (err) {
+      const message =
+        (err as { response?: { data?: { message?: string } } }).response?.data?.message ||
+        'Failed to update profile.';
       set({ loading: false, error: message });
       return false;
     }
   },
 
-  setProfilePicture: (url) => {
-    set((state) => ({
-      user: state.user ? { ...state.user, profilePicture: url } : null
-    }));
-  },
-
-  clearError: () => set({ error: null })
+  clearError: () => set({ error: null }),
 }));
