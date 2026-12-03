@@ -1,144 +1,98 @@
 # HackMatch
 
-Find teammates for a hackathon, and host your own team.
+Find teammates for a hackathon, or host a team of your own.
 
-HackMatch is a focused hackathon team finder. Guests get a short introduction and a preview of upcoming events; signing in unlocks event details, people search, team browsing, and join requests. Build a profile with the skills you bring, find complementary teammates, and let team leaders manage requests from a simple dashboard.
+HackMatch is a React and Express team finder. Guests can explore a small upcoming-event preview; an account unlocks event details, teammate search, team browsing, and join requests. The interface uses a warm editorial style with light and dark themes.
 
-## Features
+## What works today
 
-- **Public landing page** — a short product introduction and three real upcoming hackathons. Event details, teams, people, and profiles require an account.
-- **Accounts and profiles** — email/password auth, skill list, experience level, bio, links, availability, and an optional uploaded profile picture.
-- **Hackathons** — searchable, paginated list with event details and a shortcut to teams for that event.
-- **People search** — find teammates by name, college, bio, or skill.
-- **Teams** — browse open teams, filter by skill, view the roster, and create a team with the skills you still need.
-- **Join requests** — send one request per team; leaders accept or decline pending requests from the dashboard or the team page.
-- **Avatars** — PNG/JPG/WEBP uploads are center-cropped to 256×256, converted to WEBP under 150 KB, and served from a cached endpoint. Initials are used when no picture exists.
-- **Light and dark themes** — follows the system by default, can be toggled, and persists without a flash on reload.
-- **Fast lists** — paginated APIs return only card fields, with short-lived server/client caches and optimistic feedback.
+- **Public landing page:** introduction and up to three upcoming events. Preview cards show only the event name, date, registration deadline, location, and tags; opening details requires sign-in.
+- **Accounts and profiles:** email/password registration and sign-in, skills, experience, bio, links, availability, and optional uploaded avatar. There is no OAuth sign-in.
+- **Hackathons:** searchable, filterable, paginated event list and details, with a link to find teams for an event.
+- **People and teams:** search people by name, college, bio, or skill; browse and filter teams; host a team, set needed skills, and view its roster.
+- **Join requests:** applicants see their own current request status on the team page. Leaders accept or decline pending requests on their dashboard or the team page. Dashboard teams, requests, and events load and retry independently.
+- **Session handling:** expired sessions show one notification and return you to the page you were visiting after sign-in. Logging out clears cached API data and avatars, including pending avatar loads.
+- **Accessibility and performance:** keyboard-accessible menus, associated form errors, reduced-motion support, larger touch targets, paginated responses, and short-lived caches.
+
+The database schema also contains models for messages, notifications, project ideas, and badges; these are **not** shipped product features. Authentication uses JWTs, not OAuth or a user-facing roles system.
 
 ## Stack
 
 - **Client:** React 19, TypeScript, Vite, Tailwind CSS v4, Zustand, React Router
-- **Backend:** Node.js 20, Express, TypeScript, Prisma, PostgreSQL, Zod, JWT
-- **Tests:** Vitest, Supertest, Testing Library, Playwright
+- **API:** Node.js 20, Express, TypeScript, Prisma, PostgreSQL, Zod, JWT
+- **Testing:** Vitest, Supertest, Testing Library, Playwright
 
-## Local setup
+## Run locally
 
-Prerequisites: Node.js 20+, npm, PostgreSQL 16 (or Docker).
+You need Node.js 20+, npm, and PostgreSQL 16 (Docker Compose can provide Postgres).
 
 ```bash
-# 1. Install dependencies
 npm run install-all
-
-# 2. Start a local Postgres (Docker)
 docker compose up -d postgres
-
-# 3. Configure the backend
 cp backend/.env.example backend/.env
-# Edit backend/.env if your Postgres credentials/port differ.
-
-# 4. Generate the Prisma client and apply migrations
 npm run db:generate
 npm run migrate
-
-# 5. Seed demo data (8 users, 6 hackathons, 6 teams, 5 pending join requests)
 npm run db:seed
-
-# 6. Run the app
 npm run dev
 ```
 
-The client runs at `http://localhost:3000`; the API runs at `http://localhost:5000`.
+The client runs at **http://localhost:3000** and the API at **http://localhost:5000**. The example `DATABASE_URL` matches the Docker Compose Postgres service on port 5432; change `backend/.env` if your local database uses another address or credentials. Set a local `JWT_SECRET` of at least 32 characters. Seeding is an explicit command; `AUTO_SEED` defaults to `false`.
 
-### Demo logins
+### Demo accounts
 
-Password for every seeded account: `Demo1234!`
+Seeded accounts use the password `Demo1234!`.
 
-| Role | Email |
+| Try | Email |
 | --- | --- |
 | Regular user | `aisha.rahman@hackmatch.dev` |
 | Team leader (Neural Sync) | `priya.menon@example.com` |
 | Team leader (CareBridge AI) | `marcus.lee@example.com` |
 | Applicant with a pending request | `yuki.tanaka@example.com` |
 
-Priya's **Neural Sync** team has 3/4 members and a pending request from Yuki. Marcus's **CareBridge AI** team has two pending requests. Both are good pages for testing the leader flow.
+Priya's Neural Sync team and Marcus's CareBridge AI team have pending requests in the seed data, so you can try the leader flow without creating new accounts.
 
 ## Tests
 
 ```bash
-# Backend: build, integration tests, and coverage (local Postgres required)
+npm run build:backend
 npm run test:backend
-
-# Client: lint, production build, and component tests
-npm run build:client
 npm --prefix client run lint
+npm run build:client
 npm run test:client
-
-# End-to-end: Playwright builds/migrates/seeds a local E2E database
 npm run test:e2e
 ```
 
-The test suite refuses to run against a Neon/production database. Set `DATABASE_URL_TEST` (backend tests) and `E2E_DATABASE_URL` (Playwright) to local Postgres databases.
+Backend tests need a **separate local** Postgres database configured with `DATABASE_URL_TEST` (see `backend/.env.example`). Playwright needs a separate local database set with `E2E_DATABASE_URL`; its default is `hackmatch_e2e` on `localhost:5433`, so override it if you use the Compose database on port 5432. Create these test databases before running the suites. Playwright builds, migrates, and seeds its E2E database; it starts the API on port 5000 and the client on port 3100. Stop other servers on those ports first so it does not reuse an older instance. The test configuration rejects Neon/production-style database URLs.
+
+For backend coverage, run `npm --prefix backend run test:coverage`. CI runs backend build and coverage tests, client lint/build/tests, and the Playwright journeys on pushes to `main` and `polish-v2` and on pull requests.
 
 ## API overview
+
+Except for the public event preview and auth endpoints, these routes require a JWT.
 
 | Method | Route | Purpose |
 | --- | --- | --- |
 | `POST` | `/api/auth/register` | Create an account |
 | `POST` | `/api/auth/login` | Sign in and receive a JWT |
 | `GET` | `/api/auth/me` | Current user |
-| `GET` | `/api/hackathons/upcoming` | Public upcoming-hackathon preview (`limit`, max 6) |
-| `GET` | `/api/hackathons` | Authenticated, paginated hackathons (`search`, `mode`, `upcoming`, `tag`) |
-| `GET` | `/api/hackathons/:id` | Authenticated hackathon details |
-| `GET` | `/api/users` | Authenticated, paginated profiles (`search`, `skill`, `experience`) |
-| `GET` | `/api/users/:id` | Authenticated profile |
-| `GET` | `/api/users/:id/avatar` | Authenticated, cached WEBP avatar |
+| `GET` | `/api/hackathons/upcoming` | Public upcoming preview (`limit`, max 6; restricted fields) |
+| `GET` | `/api/hackathons` | Paginated events (`search`, `mode`, `upcoming`, `tag`) |
+| `GET` | `/api/hackathons/:id` | Event details |
+| `GET` | `/api/users` | Paginated people (`search`, `skill`, `experience`) |
+| `GET` | `/api/users/:id` | Profile details |
+| `GET` | `/api/users/:id/avatar` | Cached WEBP avatar |
 | `PUT` | `/api/users/profile` | Update profile or avatar |
-| `GET` | `/api/teams` | Authenticated, paginated teams (`search`, `skill`, `hackathonId`, `memberId`) |
+| `GET` | `/api/teams` | Paginated teams (`search`, `skill`, `hackathonId`, `memberId`) |
 | `POST` | `/api/teams` | Create a team |
-| `GET` | `/api/teams/:id` | Authenticated team details and members |
-| `PUT` | `/api/teams/:id` | Update a team (leader) |
-| `DELETE` | `/api/teams/:id` | Disband a team (leader) |
+| `GET` | `/api/teams/:id` | Team details and members |
+| `PUT` | `/api/teams/:id` | Update team (leader) |
+| `DELETE` | `/api/teams/:id` | Disband team (leader) |
 | `GET` | `/api/requests` | Received or sent requests |
 | `POST` | `/api/requests` | Send a join request |
-| `GET` | `/api/requests/team/:teamId` | Pending requests for a team (leader) |
-| `PUT` | `/api/requests/:id/respond` | Accept or decline a request (leader) |
+| `GET` | `/api/requests/team/:teamId/mine` | Current user's latest join-request status only |
+| `GET` | `/api/requests/team/:teamId` | Pending team requests (leader) |
+| `PUT` | `/api/requests/:id/respond` | Accept or decline (leader) |
 
-## Production deploy
+## Deployment configuration
 
-The only schema change in this release is additive: a nullable `avatar` column and a `hasAvatar` boolean defaulting to `false`.
-
-### 1. Database (Neon)
-
-Run this before deploying the backend:
-
-```bash
-cd backend
-DATABASE_URL="postgresql://USER:PASSWORD@HOST/DB?sslmode=require" npx prisma migrate deploy
-```
-
-Use the direct, non-pooled Neon connection string for migrations.
-
-### 2. Backend (Render)
-
-- Build command: `npm install --include=dev && npx prisma generate && npm run build`
-- Start command: `npx prisma migrate deploy && node dist/server.js`
-- Environment variables:
-  - `DATABASE_URL` — production Postgres/Neon URL
-  - `JWT_SECRET` — a long random secret (for example `openssl rand -base64 32`)
-  - `CLIENT_URL` — your deployed client origin
-  - `NODE_ENV=production`
-  - `AUTO_SEED=false`
-
-### 3. Client (Vercel)
-
-- Root directory: `client`
-- Build command: `npm run build`
-- Output directory: `dist`
-- Environment variable: `VITE_API_URL=https://your-backend.onrender.com`
-
-The free Render instance sleeps after inactivity; the UI shows a banner and reloads once the API wakes.
-
-## License
-
-MIT
+The repository includes `render.yaml` and client build configuration for a Render API and Vercel client, but **their presence does not mean the app is deployed**. For a deployment, provide PostgreSQL through `DATABASE_URL`, a strong `JWT_SECRET`, the client origin in `CLIENT_URL`, and `AUTO_SEED=false` on the API. Apply Prisma migrations before starting the API. Set the client's build-time `VITE_API_URL` to the API origin. Do not put database secrets in client environment variables.
