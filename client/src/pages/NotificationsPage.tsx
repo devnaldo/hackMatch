@@ -52,7 +52,7 @@ const NotificationsPage: React.FC = () => {
       {loading && notifications.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-2">
           <Loader2 className="animate-spin text-brown" size={32} />
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Loading system alerts...</p>
+          <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Loading…</p>
         </div>
       ) : notifications.length === 0 ? (
         <div className="bg-cream/40 border border-beige rounded-2xl p-12 text-center shadow-sm max-w-md mx-auto">

@@ -62,7 +62,7 @@ const SkillSelector: React.FC<SkillSelectorProps> = ({ selectedSkills, onChange 
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-primary text-ink hover:bg-primary-hover shadow-sm transition-all"
               >
                 {skill}
-                <span className="text-ink opacity-80 text-[10px]">✕</span>
+                <span className="text-ink opacity-80 text-[11px]">✕</span>
               </button>
             ))}
           </div>
@@ -73,7 +73,7 @@ const SkillSelector: React.FC<SkillSelectorProps> = ({ selectedSkills, onChange 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {SKILL_CATEGORIES.map(category => (
           <div key={category.name} className="border border-beige rounded-xl p-4 bg-cream/40">
-            <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-3">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">
               {category.name}
             </h4>
             <div className="flex flex-wrap gap-2">

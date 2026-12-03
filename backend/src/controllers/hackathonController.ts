@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
+import { cache } from '../config/redis';
 import { formatHackathon } from '../utils/formatters';
 import { AuthRequest } from '../middleware/auth';
 
@@ -12,6 +13,12 @@ export async function getHackathons(req: Request, res: Response) {
       upcoming?: string;
       tag?: string;
     };
+
+    const cacheKey = `hackathons_query:${search || ''}:${mode || ''}:${active || ''}:${upcoming || ''}:${tag || ''}`;
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
 
     const where: any = {};
 
@@ -44,11 +51,14 @@ export async function getHackathons(req: Request, res: Response) {
       orderBy: { date: 'asc' },
     });
 
-    return res.status(200).json({
+    const payload = {
       success: true,
       data: hackathons.map(formatHackathon),
       message: 'Hackathons retrieved successfully.',
-    });
+    };
+    await cache.set(cacheKey, payload, 60);
+
+    return res.status(200).json(payload);
   } catch (error: any) {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch hackathons.' });
   }

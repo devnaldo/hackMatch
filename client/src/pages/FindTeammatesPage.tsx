@@ -13,7 +13,7 @@ const FindTeammatesPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/matches/teammates');
+      const response = await api.get('/matches/teammates', { cacheTtl: 60000 });
       setMatches(response.data.data);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to retrieve teammates recommendations.');
@@ -32,13 +32,13 @@ const FindTeammatesPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8 pb-6 border-b border-beige">
         <div>
           <span className="text-primary font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 mb-1">
-            <Sparkles size={14} className="text-primary" /> Student Compatibility Core
+            <Sparkles size={14} className="text-primary" /> Skill-based matching
           </span>
           <h1 className="text-xl sm:text-2xl font-extrabold text-brown tracking-tight">
-            Teammate Discovery Directory
+            Find teammates
           </h1>
           <p className="text-slate-400 text-xs mt-1">
-            Recommended classmates sorted by stack compatibility, active coursework tags, and availability.
+            Ranked by complementary skills, experience, and availability.
           </p>
         </div>
 
@@ -54,7 +54,7 @@ const FindTeammatesPage: React.FC = () => {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-2">
           <Loader2 className="animate-spin text-primary" size={32} />
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Retrieving recommended classmate cards...</p>
+          <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Finding teammates…</p>
         </div>
       ) : error ? (
         <div className="flex gap-2 p-4 bg-rose-50 text-rose-700 border border-rose-200 rounded text-xs max-w-md mx-auto items-center">
@@ -65,7 +65,7 @@ const FindTeammatesPage: React.FC = () => {
         <div className="bg-cream border border-beige rounded-lg p-12 text-center max-w-md mx-auto">
           <Sparkles size={32} className="text-slate-300 mx-auto mb-4" />
           <h3 className="text-xs font-bold text-brown">No Matches Identified</h3>
-          <p className="text-slate-500 text-[11px] mt-1.5 leading-relaxed font-semibold">
+          <p className="text-slate-500 text-xs mt-1.5 leading-relaxed font-semibold">
             No matches found. Try defining more specific technical skills in your profile to trigger classmate alignment.
           </p>
         </div>

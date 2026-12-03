@@ -1,11 +1,26 @@
-import axios from 'axios';
+import axios, { AxiosRequestConfig } from 'axios';
 import { useServerStore } from '../store/serverStore';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || window.location.origin;
 
+const requestCache = new Map<string, { data: unknown; expires: number }>();
+
+interface CacheableConfig extends AxiosRequestConfig {
+  cacheTtl?: number;
+}
+
+function cacheKey(config: AxiosRequestConfig): string {
+  const token = localStorage.getItem('hackmatch_token') || 'anon';
+  return `${config.method}|${config.url}|${token}`;
+}
+
+export function clearApiCache() {
+  requestCache.clear();
+}
+
 const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
-  timeout: 45000,
+  timeout: 12000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -23,15 +38,47 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Serve fresh GET responses from a short-lived in-memory cache
+api.interceptors.request.use(
+  (config) => {
+    const cacheable = config as CacheableConfig;
+    if (config.method === 'get' && cacheable.cacheTtl) {
+      const key = cacheKey(config);
+      const entry = requestCache.get(key);
+      if (entry && entry.expires > Date.now()) {
+        return Promise.reject({
+          cached: true,
+          config,
+          response: { data: entry.data, status: 200, statusText: 'OK', headers: {}, config },
+        });
+      }
+      requestCache.delete(key);
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
 // Detect cold starts / sleeping backends and surface a waking state
 api.interceptors.response.use(
   (response) => {
+    const config = response.config as CacheableConfig;
+    if (config.method !== 'get') {
+      clearApiCache();
+    } else if (config.cacheTtl) {
+      requestCache.set(cacheKey(config), { data: response.data, expires: Date.now() + config.cacheTtl });
+    }
+
     if (useServerStore.getState().waking) {
       useServerStore.getState().setWaking(false);
     }
     return response;
   },
   (error) => {
+    if (error?.cached) {
+      return Promise.resolve(error.response);
+    }
+
     const status = error.response?.status;
     const looksLikeColdStart = !error.response || status === 502 || status === 503 || status === 504;
 

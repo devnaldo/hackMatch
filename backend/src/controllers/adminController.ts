@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import { prisma } from '../config/db';
+import { cache } from '../config/redis';
 import { formatUser } from '../utils/formatters';
 import { AuthRequest } from '../middleware/auth';
 
@@ -115,6 +116,8 @@ export async function toggleUserBan(req: AuthRequest, res: Response) {
       include: { teamMemberships: true, hackathonRegistrations: true, badges: true },
     });
 
+    await cache.delPattern('users_query');
+
     return res.status(200).json({
       success: true,
       data: formatUser(updated, true),
@@ -144,6 +147,7 @@ export async function deleteUser(req: AuthRequest, res: Response) {
     }
 
     await prisma.user.delete({ where: { id } });
+    await cache.delPattern('users_query');
 
     return res.status(200).json({ success: true, data: null, message: 'User account deleted.' });
   } catch (error: any) {

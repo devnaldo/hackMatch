@@ -15,8 +15,8 @@ const SlotProgress: React.FC<SlotProgressProps> = ({ members, maxSize, showLabel
     <div className="w-full">
       {showLabel && (
         <div className="mb-1 flex items-center justify-between">
-          <span className="mono text-[10px] uppercase tracking-wider text-muted">Roster</span>
-          <span className={`mono text-[10px] ${full ? 'text-peach' : 'text-primary'}`}>
+          <span className="mono text-[11px] uppercase tracking-wider text-muted">Roster</span>
+          <span className={`mono text-[11px] ${full ? 'text-peach' : 'text-primary'}`}>
             {members}/{maxSize} {full ? 'full' : 'open'}
           </span>
         </div>

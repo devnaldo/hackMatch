@@ -23,7 +23,7 @@ const CompatibilityBadge: React.FC<CompatibilityBadgeProps> = ({ score, size = '
 
   return (
     <span className={`inline-flex items-center rounded-full ${colorClasses} ${sizeClasses[size]} transition-all duration-300 shadow-sm`}>
-      <span className="mr-1 text-[10px] uppercase font-bold tracking-wider opacity-70">Match</span>
+      <span className="mr-1 text-[11px] uppercase font-bold tracking-wider opacity-70">Match</span>
       {score}%
     </span>
   );

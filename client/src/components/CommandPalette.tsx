@@ -60,7 +60,7 @@ const CommandPalette: React.FC = () => {
     inputRef.current?.focus();
     let cancelled = false;
     api
-      .get('/hackathons?upcoming=true')
+      .get('/hackathons?upcoming=true', { cacheTtl: 60000 })
       .then((response) => {
         if (cancelled) return;
         const items = (response.data.data as Hackathon[]).map((hackathon) => ({
@@ -122,7 +122,7 @@ const CommandPalette: React.FC = () => {
             aria-label="Command palette search"
             className="flex-1 bg-transparent text-sm text-fg placeholder:text-muted focus:outline-none"
           />
-          <kbd className="mono rounded border border-edge px-1.5 py-0.5 text-[10px] text-muted">esc</kbd>
+          <kbd className="mono rounded border border-edge px-1.5 py-0.5 text-[11px] text-muted">esc</kbd>
         </div>
 
         <ul className="max-h-72 overflow-y-auto py-1">
@@ -138,13 +138,13 @@ const CommandPalette: React.FC = () => {
                 }`}
               >
                 <span className="font-semibold">{item.label}</span>
-                <span className="mono text-[10px] uppercase tracking-wider text-muted">{item.hint}</span>
+                <span className="mono text-[11px] uppercase tracking-wider text-muted">{item.hint}</span>
               </button>
             </li>
           ))}
         </ul>
 
-        <div className="flex items-center justify-between border-t border-edge px-4 py-2 text-[10px] text-muted">
+        <div className="flex items-center justify-between border-t border-edge px-4 py-2 text-[11px] text-muted">
           <span className="mono">navigate ↑↓</span>
           <span className="inline-flex items-center gap-1 mono">
             open <CornerDownLeft size={10} />

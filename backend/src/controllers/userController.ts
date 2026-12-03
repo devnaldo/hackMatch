@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
+import { cache } from '../config/redis';
 import { formatUser } from '../utils/formatters';
 import { AuthRequest } from '../middleware/auth';
 
@@ -13,6 +14,12 @@ export async function getUsers(req: Request, res: Response) {
       page: number;
       limit: number;
     };
+
+    const cacheKey = `users_query:${search || ''}:${skill || ''}:${experience || ''}:${available || ''}:${page}:${limit}`;
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
 
     const pageNum = page;
     const limitNum = limit;
@@ -56,7 +63,7 @@ export async function getUsers(req: Request, res: Response) {
       prisma.user.count({ where }),
     ]);
 
-    return res.status(200).json({
+    const payload = {
       success: true,
       data: {
         users: users.map((user) => formatUser(user)),
@@ -68,7 +75,10 @@ export async function getUsers(req: Request, res: Response) {
         },
       },
       message: 'Users retrieved successfully.',
-    });
+    };
+    await cache.set(cacheKey, payload, 30);
+
+    return res.status(200).json(payload);
   } catch (error: any) {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch users.' });
   }
@@ -158,6 +168,8 @@ export async function updateProfile(req: AuthRequest, res: Response) {
         badges: true,
       },
     });
+
+    await cache.delPattern('users_query');
 
     return res.status(200).json({
       success: true,

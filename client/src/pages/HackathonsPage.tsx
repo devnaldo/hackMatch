@@ -26,7 +26,7 @@ const HackathonsPage: React.FC = () => {
         if (selectedTag) queryParams.append('tag', selectedTag);
         if (upcomingOnly) queryParams.append('upcoming', 'true');
 
-        const response = await api.get(`/hackathons?${queryParams.toString()}`);
+        const response = await api.get(`/hackathons?${queryParams.toString()}`, { cacheTtl: 60000 });
         setHackathons(response.data.data);
       } catch (error) {
         console.error('Failed to load hackathons:', error);
@@ -66,7 +66,7 @@ const HackathonsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-4">
           {/* Mode select */}
           <div className="text-left">
-            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Mode</label>
+            <label className="text-[11px] uppercase font-bold text-slate-400 block mb-1">Mode</label>
             <select
               value={selectedMode}
               onChange={(e) => setSelectedMode(e.target.value)}
@@ -81,7 +81,7 @@ const HackathonsPage: React.FC = () => {
 
           {/* Tags selection */}
           <div className="text-left">
-            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Domain Tag</label>
+            <label className="text-[11px] uppercase font-bold text-slate-400 block mb-1">Domain Tag</label>
             <select
               value={selectedTag}
               onChange={(e) => setSelectedTag(e.target.value)}
@@ -122,7 +122,7 @@ const HackathonsPage: React.FC = () => {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-2">
           <Loader2 className="animate-spin text-brown" size={32} />
-          <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Loading hackathons list...</p>
+          <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Loading…</p>
         </div>
       ) : hackathons.length === 0 ? (
         <div className="bg-cream/40 border border-beige rounded-2xl p-12 text-center shadow-sm max-w-md mx-auto">

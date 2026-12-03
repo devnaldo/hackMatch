@@ -47,6 +47,8 @@ const CreateTeamPage: React.FC = () => {
 
     if (!description.trim()) {
       errs.description = 'Description is required';
+    } else if (description.trim().length < 10) {
+      errs.description = 'Description must be at least 10 characters';
     } else if (description.trim().length > 500) {
       errs.description = 'Description cannot exceed 500 characters';
     }
@@ -87,7 +89,8 @@ const CreateTeamPage: React.FC = () => {
       await fetchCurrentUser(); // Update local teamsJoined list
       navigate(`/teams/${response.data.data._id}`);
     } catch (err: any) {
-      setSubmitError(err.response?.data?.message || 'Failed to create team. Team name might already be in use.');
+      const detail = err.response?.data?.errors?.[0]?.message;
+      setSubmitError(detail || err.response?.data?.message || 'Failed to create team.');
     } finally {
       setLoading(false);
     }
@@ -173,7 +176,7 @@ const CreateTeamPage: React.FC = () => {
               ) : (
                 <span />
               )}
-              <span className="text-[10px] text-slate-400">{description.length} / 500 characters</span>
+              <span className="text-[11px] text-slate-400">{description.length} / 500 characters</span>
             </div>
           </div>
 

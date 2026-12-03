@@ -31,9 +31,9 @@ const LandingPage: React.FC = () => {
     const load = async () => {
       try {
         const [hackathonRes, teamRes, ideaRes] = await Promise.all([
-          api.get('/hackathons?upcoming=true'),
-          api.get('/teams?limit=1'),
-          api.get('/ideas'),
+          api.get('/hackathons?upcoming=true', { cacheTtl: 60000 }),
+          api.get('/teams?limit=1', { cacheTtl: 30000 }),
+          api.get('/ideas', { cacheTtl: 30000 }),
         ]);
 
         if (cancelled) return;
@@ -92,7 +92,7 @@ const LandingPage: React.FC = () => {
                 <div key={item.label} className="rounded-lg border border-edge bg-panel/70 p-3">
                   <div className="flex items-center gap-1.5 text-primary">{item.icon}</div>
                   <dd className="mono mt-1 text-2xl font-bold text-fg">{loading ? '—' : item.value}</dd>
-                  <dt className="mono mt-0.5 text-[10px] uppercase tracking-wider text-muted">{item.label}</dt>
+                  <dt className="mono mt-0.5 text-[11px] uppercase tracking-wider text-muted">{item.label}</dt>
                 </div>
               ))}
             </dl>
@@ -128,8 +128,8 @@ const LandingPage: React.FC = () => {
                       <Countdown date={hackathon.date} />
                     </div>
                     <h3 className="mt-3 text-sm font-bold text-fg group-hover:text-primary">{hackathon.title}</h3>
-                    <p className="mt-1 truncate text-[11px] text-muted">by {hackathon.organizer}</p>
-                    <div className="mt-3 flex items-center gap-1.5 text-[11px] text-muted">
+                    <p className="mt-1 truncate text-xs text-muted">by {hackathon.organizer}</p>
+                    <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">
                       <Calendar size={12} /> {new Date(hackathon.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1">

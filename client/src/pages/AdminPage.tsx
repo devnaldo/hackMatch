@@ -109,7 +109,7 @@ const AdminPage: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="animate-spin text-brown" size={32} />
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Loading administrative controls...</p>
+          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Loading…</p>
         </div>
       </div>
     );
@@ -119,7 +119,7 @@ const AdminPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left">
       {/* Header */}
       <div className="mb-8">
-        <span className="text-brown font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5 mb-1">
+        <span className="text-brown font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5 mb-1">
           <ShieldAlert size={14} className="text-terracotta" /> Admin Console
         </span>
         <h1 className="text-xl sm:text-2xl font-bold text-brown tracking-tight">
@@ -146,9 +146,9 @@ const AdminPage: React.FC = () => {
               <Users size={20} />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Users</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Users</p>
               <h3 className="text-xl font-bold text-brown mt-0.5">{stats.totalUsers}</h3>
-              <p className="text-[9px] text-slate-400 font-semibold">{stats.availableUsers} available matching</p>
+              <p className="text-[10px] text-slate-400 font-semibold">{stats.availableUsers} available matching</p>
             </div>
           </div>
 
@@ -158,9 +158,9 @@ const AdminPage: React.FC = () => {
               <Award size={20} />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Active Teams</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active Teams</p>
               <h3 className="text-xl font-bold text-brown mt-0.5">{stats.totalTeams}</h3>
-              <p className="text-[9px] text-slate-400 font-semibold">Compiling rosters</p>
+              <p className="text-[10px] text-slate-400 font-semibold">Compiling rosters</p>
             </div>
           </div>
 
@@ -170,9 +170,9 @@ const AdminPage: React.FC = () => {
               <Award size={20} />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Hackathons</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Hackathons</p>
               <h3 className="text-xl font-bold text-brown mt-0.5">{stats.totalHackathons}</h3>
-              <p className="text-[9px] text-slate-400 font-semibold">Active competitions</p>
+              <p className="text-[10px] text-slate-400 font-semibold">Active competitions</p>
             </div>
           </div>
 
@@ -182,9 +182,9 @@ const AdminPage: React.FC = () => {
               <Lightbulb size={20} />
             </div>
             <div>
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Brainstorm Briefs</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Brainstorm Briefs</p>
               <h3 className="text-xl font-bold text-brown mt-0.5">{stats.totalIdeas}</h3>
-              <p className="text-[9px] text-slate-400 font-semibold">Student submitted pitches</p>
+              <p className="text-[10px] text-slate-400 font-semibold">Student submitted pitches</p>
             </div>
           </div>
         </div>
@@ -246,18 +246,18 @@ const AdminPage: React.FC = () => {
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <p className="text-xs font-bold text-brown">{item.name}</p>
                         {item.role === 'admin' && (
-                          <span className="text-[8px] uppercase tracking-wider bg-primary text-ink font-extrabold px-1.5 py-0.5 rounded">
+                          <span className="text-[9px] uppercase tracking-wider bg-primary text-ink font-extrabold px-1.5 py-0.5 rounded">
                             Admin
                           </span>
                         )}
                         {item.isBanned && (
-                          <span className="text-[8px] uppercase tracking-wider bg-dusty-rose/35 text-brown font-extrabold px-1.5 py-0.5 rounded border border-dusty-rose/50">
+                          <span className="text-[9px] uppercase tracking-wider bg-dusty-rose/35 text-brown font-extrabold px-1.5 py-0.5 rounded border border-dusty-rose/50">
                             Banned
                           </span>
                         )}
                       </div>
-                      <p className="text-[9px] text-slate-400 font-semibold line-clamp-1">{item.email}</p>
-                      <p className="text-[8px] text-slate-400 flex items-center gap-1 mt-0.5 font-semibold">
+                      <p className="text-[10px] text-slate-400 font-semibold line-clamp-1">{item.email}</p>
+                      <p className="text-[9px] text-slate-400 flex items-center gap-1 mt-0.5 font-semibold">
                         <School size={9} /> {item.college}
                       </p>
                     </div>
@@ -269,7 +269,7 @@ const AdminPage: React.FC = () => {
                       <button
                         onClick={() => handleToggleBan(item._id)}
                         disabled={actionLoading}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[9px] font-bold border transition-colors ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
                           item.isBanned 
                             ? 'bg-sage/20 border-sage/40 text-brown hover:bg-sage/30' 
                             : 'bg-dusty-rose/20 border border-dusty-rose/40 text-brown hover:bg-dusty-rose/30'
@@ -306,7 +306,7 @@ const AdminPage: React.FC = () => {
                   const percent = Math.round((item.count / stats.totalIdeas) * 100) || 0;
                   return (
                     <div key={item._id} className="text-left">
-                      <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1">
+                      <div className="flex justify-between text-[11px] font-bold text-slate-400 mb-1">
                         <span>{item._id || 'Other'}</span>
                         <span>{item.count} ({percent}%)</span>
                       </div>
@@ -337,7 +337,7 @@ const AdminPage: React.FC = () => {
                   const percent = Math.round((item.count / stats.totalHackathons) * 100) || 0;
                   return (
                     <div key={item._id} className="text-left">
-                      <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1 capitalize">
+                      <div className="flex justify-between text-[11px] font-bold text-slate-400 mb-1 capitalize">
                         <span>{item._id}</span>
                         <span>{item.count} ({percent}%)</span>
                       </div>

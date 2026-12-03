@@ -48,7 +48,7 @@ const UserProfilePage: React.FC = () => {
       setError('');
       try {
         // 1. Fetch public profile
-        const response = await api.get(`/users/${id}`);
+        const response = await api.get(`/users/${id}`, { cacheTtl: 30000 });
         setProfileUser(response.data.data);
 
         // 2. Compute compatibility client-side when viewing another member
@@ -70,7 +70,7 @@ const UserProfilePage: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="animate-spin text-brown" size={32} />
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Retrieving profile details...</p>
+          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Loading…</p>
         </div>
       </div>
     );
@@ -119,9 +119,9 @@ const UserProfilePage: React.FC = () => {
               className="w-24 h-24 rounded-full border border-beige mx-auto mt-2"
             />
             <h2 className="text-lg font-bold text-brown mt-4 leading-tight">{profileUser.name}</h2>
-            <p className="text-[10px] text-slate-400 font-semibold mt-1">Joined in {joinDate}</p>
+            <p className="text-[11px] text-slate-400 font-semibold mt-1">Joined in {joinDate}</p>
 
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mt-4 border ${
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mt-4 border ${
               profileUser.isAvailable 
                 ? 'bg-sage/20 text-brown border-sage/40' 
                 : 'bg-cream border border-beige text-slate-400'
@@ -132,7 +132,7 @@ const UserProfilePage: React.FC = () => {
             {/* Compatibility details */}
             {compatibilityScore !== undefined && compatibilityScore !== null && (
               <div className="mt-6 pt-6 border-t border-beige flex flex-col items-center">
-                <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-2 flex items-center gap-1">
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-2 flex items-center gap-1">
                   <Sparkles size={11} className="text-terracotta" /> Compatibility Match
                 </span>
                 <CompatibilityBadge score={compatibilityScore} size="lg" />
@@ -205,7 +205,7 @@ const UserProfilePage: React.FC = () => {
           <div className="bg-cream/40 border border-beige rounded-2xl p-6 shadow-sm space-y-6">
             {/* Header info */}
             <div>
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Education & Branch</h3>
+              <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Education & Branch</h3>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 mt-2">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-brown">
                   <School size={14} className="text-slate-400" />
@@ -219,7 +219,7 @@ const UserProfilePage: React.FC = () => {
                 )}
               </div>
               <div className="mt-3">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-beige/40 text-brown border border-beige/60">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-beige/40 text-brown border border-beige/60">
                   Experience: {profileUser.experience}
                 </span>
               </div>
@@ -228,7 +228,7 @@ const UserProfilePage: React.FC = () => {
             {/* Bio */}
             {profileUser.bio && (
               <div>
-                <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-beige">About Me</h3>
+                <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-beige">About Me</h3>
                 <p className="text-slate-400 text-xs leading-relaxed mt-2.5 font-medium italic">
                   "{profileUser.bio}"
                 </p>
@@ -237,7 +237,7 @@ const UserProfilePage: React.FC = () => {
 
             {/* Skills */}
             <div>
-              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-beige">Skills</h3>
+              <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-beige">Skills</h3>
               {profileUser.skills && profileUser.skills.length > 0 ? (
                 <div className="flex flex-wrap gap-2 mt-3">
                   {profileUser.skills.map((skill) => (
@@ -251,7 +251,7 @@ const UserProfilePage: React.FC = () => {
 
             {/* Earned Badges */}
             <div>
-              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-beige flex items-center gap-1">
+              <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-beige flex items-center gap-1">
                 <Award size={13} className="text-terracotta" /> Earned Badges
               </h3>
               {profileUser.badges && profileUser.badges.length > 0 ? (
@@ -262,7 +262,7 @@ const UserProfilePage: React.FC = () => {
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-peach/20 text-brown border border-peach/40 shadow-sm"
                     >
                       <span>🎖️</span> {badge.skill}
-                      <span className="text-[9px] bg-peach/40 text-brown px-1 rounded uppercase">
+                      <span className="text-[10px] bg-peach/40 text-brown px-1 rounded uppercase">
                         {badge.level}
                       </span>
                     </span>

@@ -1,11 +1,18 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
+import { cache } from '../config/redis';
 import { formatProjectIdea, parseJsonArray } from '../utils/formatters';
 import { AuthRequest } from '../middleware/auth';
 
 export async function getProjectIdeas(req: Request, res: Response) {
   try {
     const { domain, search, sort } = req.query as { domain?: string; search?: string; sort?: string };
+
+    const cacheKey = `ideas_query:${domain || ''}:${search || ''}:${sort || ''}`;
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
 
     const where: any = {};
     if (domain) where.domain = domain;
@@ -27,11 +34,14 @@ export async function getProjectIdeas(req: Request, res: Response) {
       formatted.sort((a, b) => (b?.upvotes.length || 0) - (a?.upvotes.length || 0));
     }
 
-    return res.status(200).json({
+    const payload = {
       success: true,
       data: formatted,
       message: 'Project ideas retrieved successfully.',
-    });
+    };
+    await cache.set(cacheKey, payload, 30);
+
+    return res.status(200).json(payload);
   } catch (error: any) {
     return res.status(500).json({ success: false, data: null, message: 'Failed to fetch project ideas.' });
   }
@@ -57,6 +67,8 @@ export async function createProjectIdea(req: AuthRequest, res: Response) {
       },
       include: { submittedBy: true },
     });
+
+    await cache.delPattern('ideas_query');
 
     return res.status(201).json({
       success: true,
@@ -95,6 +107,8 @@ export async function upvoteIdea(req: AuthRequest, res: Response) {
       include: { submittedBy: true },
     });
 
+    await cache.delPattern('ideas_query');
+
     return res.status(200).json({
       success: true,
       data: formatProjectIdea(updated),
@@ -120,6 +134,7 @@ export async function deleteProjectIdea(req: AuthRequest, res: Response) {
     }
 
     await prisma.projectIdea.delete({ where: { id } });
+    await cache.delPattern('ideas_query');
 
     return res.status(200).json({ success: true, data: null, message: 'Project idea deleted.' });
   } catch (error: any) {

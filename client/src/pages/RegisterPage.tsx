@@ -79,9 +79,9 @@ const RegisterPage: React.FC = () => {
               Hack<span className="text-primary">Match</span> Workspace
             </span>
           </div>
-          <h2 className="text-lg font-bold text-brown tracking-tight">Create Workspace Account</h2>
+          <h2 className="text-lg font-bold text-brown tracking-tight">Create your account</h2>
           <p className="mt-1 text-xs text-slate-500 font-semibold">
-            Establish your skill card to coordinate sprints with peer classmates.
+            Build a profile teammates can find.
           </p>
         </div>
 
@@ -96,7 +96,7 @@ const RegisterPage: React.FC = () => {
           <div className="space-y-3.5 text-left">
             {/* Name */}
             <div>
-              <label htmlFor="name" className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label htmlFor="name" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Full Name
               </label>
               <div className="relative">
@@ -120,13 +120,13 @@ const RegisterPage: React.FC = () => {
                 />
               </div>
               {fieldErrors.name && (
-                <p className="text-[10px] text-rose-700 mt-1 font-bold">{fieldErrors.name}</p>
+                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.name}</p>
               )}
             </div>
 
             {/* Email */}
             <div>
-              <label htmlFor="email" className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label htmlFor="email" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Email Address
               </label>
               <div className="relative">
@@ -150,13 +150,13 @@ const RegisterPage: React.FC = () => {
                 />
               </div>
               {fieldErrors.email && (
-                <p className="text-[10px] text-rose-700 mt-1 font-bold">{fieldErrors.email}</p>
+                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.email}</p>
               )}
             </div>
 
             {/* Password */}
             <div>
-              <label htmlFor="password" className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label htmlFor="password" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Password
               </label>
               <div className="relative">
@@ -180,13 +180,13 @@ const RegisterPage: React.FC = () => {
                 />
               </div>
               {fieldErrors.password && (
-                <p className="text-[10px] text-rose-700 mt-1 font-bold">{fieldErrors.password}</p>
+                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.password}</p>
               )}
             </div>
 
             {/* College */}
             <div>
-              <label htmlFor="college" className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label htmlFor="college" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 College Name
               </label>
               <div className="relative">
@@ -210,13 +210,13 @@ const RegisterPage: React.FC = () => {
                 />
               </div>
               {fieldErrors.college && (
-                <p className="text-[10px] text-rose-700 mt-1 font-bold">{fieldErrors.college}</p>
+                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.college}</p>
               )}
             </div>
 
             {/* Branch */}
             <div>
-              <label htmlFor="branch" className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label htmlFor="branch" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Branch / Field (Optional)
               </label>
               <div className="relative">
@@ -236,7 +236,7 @@ const RegisterPage: React.FC = () => {
 
             {/* Experience level segment control */}
             <div>
-              <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                 Hackathon Experience Level
               </label>
               <div className="grid grid-cols-3 gap-2 bg-secondary-light border border-beige p-0.5 rounded">
@@ -245,7 +245,7 @@ const RegisterPage: React.FC = () => {
                     key={level}
                     type="button"
                     onClick={() => setExperience(level)}
-                    className={`py-1 rounded text-[10px] font-bold capitalize transition-all ${
+                    className={`py-1 rounded text-[11px] font-bold capitalize transition-all ${
                       experience === level
                         ? 'bg-primary text-ink shadow-sm'
                         : 'text-slate-400 hover:text-brown'
@@ -265,7 +265,7 @@ const RegisterPage: React.FC = () => {
           >
             {loading ? (
               <>
-                <Loader2 className="animate-spin mr-2" size={12} /> Generating profile...
+                <Loader2 className="animate-spin mr-2" size={12} /> Creating account...
               </>
             ) : (
               <span className="flex items-center gap-1">Register Account <ChevronRight size={14} /></span>

@@ -45,7 +45,7 @@ const ProjectIdeasPage: React.FC = () => {
       if (selectedDomain) params.append('domain', selectedDomain);
       if (sortBy === 'upvotes') params.append('sort', 'upvotes');
 
-      const response = await api.get(`/ideas?${params.toString()}`);
+      const response = await api.get(`/ideas?${params.toString()}`, { cacheTtl: 30000 });
       setIdeas(response.data.data);
     } catch (error) {
       console.error('Failed to load project ideas:', error);
@@ -62,6 +62,11 @@ const ProjectIdeasPage: React.FC = () => {
   const handleIdeaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) return;
+
+    if (description.trim().length < 10) {
+      setFormError('Description must be at least 10 characters.');
+      return;
+    }
 
     setSubmitting(true);
     setFormError('');
@@ -89,7 +94,8 @@ const ProjectIdeasPage: React.FC = () => {
       // Refresh list
       await fetchIdeas();
     } catch (err: any) {
-      setFormError(err.response?.data?.message || 'Failed to submit idea.');
+      const detail = err.response?.data?.errors?.[0]?.message;
+      setFormError(detail || err.response?.data?.message || 'Failed to submit idea.');
     } finally {
       setSubmitting(false);
     }
@@ -102,12 +108,25 @@ const ProjectIdeasPage: React.FC = () => {
       return;
     }
     
+    const previous = ideas.find((idea) => idea._id === id);
+    setIdeas((prev) =>
+      prev.map((idea) => {
+        if (idea._id !== id || !currentUser) return idea;
+        const upvotes = idea.upvotes.includes(currentUser._id)
+          ? idea.upvotes.filter((uid) => uid !== currentUser._id)
+          : [...idea.upvotes, currentUser._id];
+        return { ...idea, upvotes };
+      })
+    );
+
     try {
       const response = await api.post(`/ideas/${id}/like`);
       const updated = response.data.data as ProjectIdea;
       setIdeas((prev) => prev.map((idea) => (idea._id === id ? updated : idea)));
-    } catch (error) {
-      console.error('Failed to toggle upvote:', error);
+    } catch {
+      if (previous) {
+        setIdeas((prev) => prev.map((idea) => (idea._id === id ? previous : idea)));
+      }
     }
   };
 
@@ -151,7 +170,7 @@ const ProjectIdeasPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
           {/* Domain */}
           <div className="text-left w-full sm:w-auto">
-            <label className="text-[9px] uppercase font-bold text-slate-400 block mb-1">Domain filter</label>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Domain filter</label>
             <select
               value={selectedDomain}
               onChange={(e) => setSelectedDomain(e.target.value)}
@@ -166,7 +185,7 @@ const ProjectIdeasPage: React.FC = () => {
 
           {/* Sorting */}
           <div className="text-left w-full sm:w-auto">
-            <label className="text-[9px] uppercase font-bold text-slate-400 block mb-1">Sort order</label>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Sort order</label>
             <div className="flex border border-beige p-0.5 rounded bg-secondary-light">
               <button
                 onClick={() => setSortBy('newest')}
@@ -199,7 +218,7 @@ const ProjectIdeasPage: React.FC = () => {
         <div className="bg-cream border border-beige rounded-lg p-12 text-center max-w-md mx-auto">
           <Lightbulb size={32} className="text-slate-300 mx-auto mb-4" />
           <h3 className="text-xs font-bold text-brown">No Ideas Found</h3>
-          <p className="text-slate-400 text-[11px] mt-1.5 leading-relaxed font-semibold">
+          <p className="text-slate-400 text-xs mt-1.5 leading-relaxed font-semibold">
             No pitches match your selection. Click 'Pitch Project Brief' to post your idea!
           </p>
         </div>
@@ -229,11 +248,11 @@ const ProjectIdeasPage: React.FC = () => {
                       />
                       <div className="text-left leading-tight">
                         <p className="text-xs font-bold text-slate-200">{author?.name || 'Anonymous'}</p>
-                        <p className="text-[9px] text-slate-400 font-semibold">{author?.college || 'Institution'}</p>
+                        <p className="text-[10px] text-slate-400 font-semibold">{author?.college || 'Institution'}</p>
                       </div>
                     </div>
 
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-secondary/10 text-secondary">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-secondary/10 text-secondary">
                       {idea.domain}
                     </span>
                   </div>
@@ -252,7 +271,7 @@ const ProjectIdeasPage: React.FC = () => {
                   {idea.tags && idea.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-4">
                       {idea.tags.map(tag => (
-                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-beige bg-secondary-light text-slate-500 text-[9px] font-mono">
+                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-beige bg-secondary-light text-slate-500 text-[10px] font-mono">
                           <Tag size={8} /> {tag}
                         </span>
                       ))}
@@ -261,7 +280,7 @@ const ProjectIdeasPage: React.FC = () => {
                 </div>
 
                 {/* Footer Upvote & Delete */}
-                <div className="border-t border-beige pt-3 mt-4 flex justify-between items-center text-[10px]">
+                <div className="border-t border-beige pt-3 mt-4 flex justify-between items-center text-[11px]">
                   <button
                     onClick={() => handleUpvote(idea._id)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-bold border transition-colors ${
@@ -315,7 +334,7 @@ const ProjectIdeasPage: React.FC = () => {
 
               {/* Title */}
               <div>
-                <label htmlFor="ideaTitle" className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Project Title</label>
+                <label htmlFor="ideaTitle" className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Project Title</label>
                 <input
                   id="ideaTitle"
                   type="text"
@@ -329,7 +348,7 @@ const ProjectIdeasPage: React.FC = () => {
 
               {/* Domain option */}
               <div>
-                <label className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Technical Domain</label>
+                <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Technical Domain</label>
                 <select
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
@@ -343,7 +362,7 @@ const ProjectIdeasPage: React.FC = () => {
 
               {/* Description */}
               <div>
-                <label htmlFor="ideaDescription" className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Brief Description / Problem Statement</label>
+                <label htmlFor="ideaDescription" className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Brief Description / Problem Statement</label>
                 <textarea
                   id="ideaDescription"
                   value={description}
@@ -354,14 +373,14 @@ const ProjectIdeasPage: React.FC = () => {
                   className="block w-full px-3 py-2 border border-beige bg-cream rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary placeholder-slate-400"
                   required
                 />
-                <span className="text-[8px] text-slate-400 block text-right mt-0.5">
+                <span className="text-[9px] text-slate-400 block text-right mt-0.5">
                   {description.length} / 1000 characters
                 </span>
               </div>
 
               {/* Tags */}
               <div>
-                <label className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Core Tech Stack (Comma-separated)</label>
+                <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Core Tech Stack (Comma-separated)</label>
                 <input
                   type="text"
                   value={tagsInput}

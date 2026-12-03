@@ -174,7 +174,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
                 {/* Message bubble */}
                 <div className={`max-w-[70%] text-left`}>
                   {!isMe && (
-                    <span className="text-[9px] font-bold text-slate-400 ml-1 block mb-0.5">
+                    <span className="text-[10px] font-bold text-slate-400 ml-1 block mb-0.5">
                       {msg.senderId?.name}
                     </span>
                   )}
@@ -187,7 +187,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
                   >
                     <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                   </div>
-                  <span className="text-[9px] text-slate-400 ml-1 mt-1 block">
+                  <span className="text-[10px] text-slate-400 ml-1 mt-1 block">
                     {formatMessageTime(msg.createdAt)}
                   </span>
                 </div>
@@ -200,7 +200,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
 
       {/* Typing indicator */}
       {typingUser && (
-        <div className="bg-cream text-left px-5 py-1 text-[10px] text-slate-400 italic font-medium shrink-0 animate-pulse border-t border-beige">
+        <div className="bg-cream text-left px-5 py-1 text-[11px] text-slate-400 italic font-medium shrink-0 animate-pulse border-t border-beige">
           {typingUser} is typing...
         </div>
       )}

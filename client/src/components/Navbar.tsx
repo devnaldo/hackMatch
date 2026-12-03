@@ -75,7 +75,7 @@ const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={openCommandPalette}
-              className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-panel px-2.5 py-1.5 text-[11px] text-muted hover:text-fg"
+              className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-panel px-2.5 py-1.5 text-xs text-muted hover:text-fg"
               aria-label="Open command palette"
             >
               <Search size={12} />
@@ -91,7 +91,7 @@ const Navbar: React.FC = () => {
                 >
                   <Bell size={15} />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-ink">
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-ink">
                       {unreadCount}
                     </span>
                   )}
@@ -113,7 +113,7 @@ const Navbar: React.FC = () => {
                     <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-lg border border-edge bg-panel py-1 shadow-xl" role="menu">
                       <div className="border-b border-edge px-4 py-2">
                         <p className="truncate text-xs font-bold text-fg">{user.name}</p>
-                        <p className="truncate text-[10px] text-muted">{user.email}</p>
+                        <p className="truncate text-[11px] text-muted">{user.email}</p>
                       </div>
                       <Link to="/profile" onClick={() => setDropdownOpen(false)} className="flex items-center gap-2 px-4 py-2 text-xs text-muted hover:bg-panel-2 hover:text-fg">
                         <UserIcon size={13} /> Edit profile
@@ -165,7 +165,7 @@ const Navbar: React.FC = () => {
                 ))}
                 <Link to="/notifications" onClick={() => setIsOpen(false)} className="flex items-center justify-between rounded-md px-3 py-2 text-sm text-muted">
                   Notifications
-                  {unreadCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[10px] font-bold text-ink">{unreadCount}</span>}
+                  {unreadCount > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold text-ink">{unreadCount}</span>}
                 </Link>
                 <Link to="/my-team" onClick={() => setIsOpen(false)} className="block rounded-md px-3 py-2 text-sm text-muted">
                   My team

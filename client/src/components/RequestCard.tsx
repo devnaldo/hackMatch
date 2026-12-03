@@ -38,12 +38,12 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, onAccept, onReject }
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'accepted':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">Accepted</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">Accepted</span>;
       case 'rejected':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-100">Declined</span>;
+        return <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-100">Declined</span>;
       default:
         return (
-          <span className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+          <span className="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
             <Clock size={10} /> Pending
           </span>
         );
@@ -71,18 +71,18 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, onAccept, onReject }
                 : (isIncoming ? `${senderName} invited you to join` : `You invited ${receiverName} to join`)
               }
             </span>
-            <span className="text-[9px] font-bold uppercase bg-secondary-light border border-beige text-brown px-2 py-0.5 rounded">
+            <span className="text-[10px] font-bold uppercase bg-secondary-light border border-beige text-brown px-2 py-0.5 rounded">
               {teamName}
             </span>
           </div>
 
           {request.message && (
-            <p className="text-[10px] text-slate-500 bg-secondary-light border border-beige rounded p-2 italic leading-relaxed max-w-xl">
+            <p className="text-[11px] text-slate-500 bg-secondary-light border border-beige rounded p-2 italic leading-relaxed max-w-xl">
               "{request.message}"
             </p>
           )}
 
-          <p className="text-[9px] text-slate-400 font-medium">
+          <p className="text-[10px] text-slate-400 font-medium">
             {new Date(request.createdAt).toLocaleDateString('en-US', {
               hour: '2-digit',
               minute: '2-digit',
@@ -96,7 +96,7 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, onAccept, onReject }
       {/* Actions (Accept/Reject for incoming pending, badge for others) */}
       <div className="flex items-center justify-end gap-2 self-end md:self-center shrink-0">
         {request.status === 'pending' && isIncoming ? (
-          <div className="flex gap-2 text-[10px]">
+          <div className="flex gap-2 text-[11px]">
             <button
               onClick={() => handleAction('reject')}
               disabled={actionLoading}

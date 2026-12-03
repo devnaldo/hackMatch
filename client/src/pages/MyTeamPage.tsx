@@ -44,7 +44,7 @@ const MyTeamPage: React.FC = () => {
             : (currentUser.teamsJoined[0] as any)._id;
           
           // Fetch populated team
-          const teamRes = await api.get(`/teams/${teamId}`);
+          const teamRes = await api.get(`/teams/${teamId}`, { cacheTtl: 15000 });
           setTeam(teamRes.data.data);
 
           // If leader, fetch pending join requests & matching candidates
@@ -74,7 +74,7 @@ const MyTeamPage: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="animate-spin text-brown" size={32} />
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Loading your team configuration...</p>
+          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Loading…</p>
         </div>
       </div>
     );
@@ -82,9 +82,9 @@ const MyTeamPage: React.FC = () => {
 
   const refreshTeam = async () => {
     if (!team) return;
-    const teamRes = await api.get(`/teams/${team._id}`);
+    const teamRes = await api.get(`/teams/${team._id}`, { cacheTtl: 15000 });
     setTeam(teamRes.data.data);
-    const requestsRes = await api.get(`/requests/team/${team._id}`);
+    const requestsRes = await api.get(`/requests/team/${team._id}`, { cacheTtl: 15000 });
     setPendingRequests(requestsRes.data.data);
   };
 
@@ -236,14 +236,14 @@ const MyTeamPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-8">
         <div>
-          <span className="text-brown font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5 mb-1">
+          <span className="text-brown font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5 mb-1">
             <span>✨</span> Team Control Center
           </span>
           <h1 className="text-xl sm:text-2xl font-bold text-brown tracking-tight leading-tight">
             {team.teamName}
           </h1>
           {team.hackathonId && (
-            <p className="text-[10px] text-slate-400 font-semibold mt-1">
+            <p className="text-[11px] text-slate-400 font-semibold mt-1">
               Registered for: <span className="text-brown font-bold">{(team.hackathonId as any).title}</span>
             </p>
           )}
@@ -304,12 +304,12 @@ const MyTeamPage: React.FC = () => {
                         <div className="flex items-center gap-1.5">
                           <p className="text-xs font-bold text-brown">{member.name}</p>
                           {isMemberLeader && (
-                            <span className="text-[8px] uppercase tracking-wider bg-primary text-ink font-extrabold px-1.5 py-0.5 rounded">
+                            <span className="text-[9px] uppercase tracking-wider bg-primary text-ink font-extrabold px-1.5 py-0.5 rounded">
                               Leader
                             </span>
                           )}
                         </div>
-                        <p className="text-[9px] text-slate-400 font-semibold line-clamp-1">{member.college}</p>
+                        <p className="text-[10px] text-slate-400 font-semibold line-clamp-1">{member.college}</p>
                       </div>
                     </div>
 
@@ -318,7 +318,7 @@ const MyTeamPage: React.FC = () => {
                       <button
                         onClick={() => handleRemoveMember(member._id)}
                         disabled={actionLoading}
-                        className="px-2.5 py-1 text-[9px] font-bold text-brown bg-dusty-rose/20 hover:bg-dusty-rose/30 border border-dusty-rose/40 rounded-lg transition-colors"
+                        className="px-2.5 py-1 text-[10px] font-bold text-brown bg-dusty-rose/20 hover:bg-dusty-rose/30 border border-dusty-rose/40 rounded-lg transition-colors"
                       >
                         Remove
                       </button>
@@ -364,7 +364,7 @@ const MyTeamPage: React.FC = () => {
                 ) : (
                   <form onSubmit={handleInviteSubmit} className="space-y-3">
                     <div>
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Email Address</label>
+                      <label className="text-[11px] uppercase font-bold text-slate-500 block mb-1">Email Address</label>
                       <input
                         type="email"
                         value={inviteEmail}
@@ -375,7 +375,7 @@ const MyTeamPage: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Invitation Pitch</label>
+                      <label className="text-[11px] uppercase font-bold text-slate-500 block mb-1">Invitation Pitch</label>
                       <textarea
                         value={inviteMsg}
                         onChange={(e) => setInviteMsg(e.target.value)}
@@ -423,12 +423,12 @@ const MyTeamPage: React.FC = () => {
                             />
                             <div className="text-left">
                               <h4 className="text-xs font-bold text-brown">{reqUser.name}</h4>
-                              <p className="text-[8px] text-slate-400 font-semibold">{reqUser.experience} level</p>
+                              <p className="text-[9px] text-slate-400 font-semibold">{reqUser.experience} level</p>
                             </div>
                           </div>
 
                           {req.message && (
-                            <p className="text-[10px] text-slate-500 bg-cream p-2 border border-beige rounded-lg italic">
+                            <p className="text-[11px] text-slate-500 bg-cream p-2 border border-beige rounded-lg italic">
                               "{req.message}"
                             </p>
                           )}
@@ -444,14 +444,14 @@ const MyTeamPage: React.FC = () => {
                             <button
                               onClick={() => handleRejectRequest(req._id)}
                               disabled={actionLoading}
-                              className="px-2.5 py-1 border border-beige bg-cream hover:bg-beige/40 text-brown rounded-lg text-[9px] font-bold shadow-sm"
+                              className="px-2.5 py-1 border border-beige bg-cream hover:bg-beige/40 text-brown rounded-lg text-[10px] font-bold shadow-sm"
                             >
                               Decline
                             </button>
                             <button
                               onClick={() => handleAcceptRequest(req._id)}
                               disabled={actionLoading}
-                              className="px-2.5 py-1 bg-primary hover:bg-primary-hover text-ink rounded-lg text-[9px] font-bold shadow-sm"
+                              className="px-2.5 py-1 bg-primary hover:bg-primary-hover text-ink rounded-lg text-[10px] font-bold shadow-sm"
                             >
                               Accept
                             </button>
@@ -474,7 +474,7 @@ const MyTeamPage: React.FC = () => {
 
               {team.requiredSkills && team.requiredSkills.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-beige">
-                  <label className="text-[9px] uppercase font-bold text-slate-400 block mb-2">Looking for skills:</label>
+                  <label className="text-[10px] uppercase font-bold text-slate-400 block mb-2">Looking for skills:</label>
                   <div className="flex flex-wrap gap-1.5">
                     {team.requiredSkills.map(skill => (
                       <SkillBadge key={skill} skill={skill} />

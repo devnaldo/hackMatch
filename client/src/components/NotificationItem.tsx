@@ -59,7 +59,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onRea
           <p className={`text-xs ${notification.isRead ? 'text-slate-500' : 'text-brown font-semibold'}`}>
             {notification.text}
           </p>
-          <span className="text-[9px] text-slate-400 block mt-0.5">
+          <span className="text-[10px] text-slate-400 block mt-0.5">
             {new Date(notification.createdAt).toLocaleDateString('en-US', {
               hour: '2-digit',
               minute: '2-digit',
@@ -74,7 +74,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onRea
       {!notification.isRead && (
         <button
           onClick={() => onRead(notification._id)}
-          className="shrink-0 text-[10px] font-bold text-brown hover:text-primary-hover px-2.5 py-1 hover:bg-beige/40 rounded-lg transition-colors border border-beige"
+          className="shrink-0 text-[11px] font-bold text-brown hover:text-primary-hover px-2.5 py-1 hover:bg-beige/40 rounded-lg transition-colors border border-beige"
         >
           Mark Read
         </button>

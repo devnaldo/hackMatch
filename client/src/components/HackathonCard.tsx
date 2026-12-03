@@ -29,12 +29,14 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
     }
     
     setLoading(true);
+    const previous = interested;
+    setInterested(!previous);
     try {
       const response = await api.post(`/hackathons/${hackathon._id}/register`);
       setInterested(response.data.data.isRegistered);
       await fetchCurrentUser(); // Refresh store user object
-    } catch (error) {
-      console.error('Failed to toggle interest:', error);
+    } catch {
+      setInterested(previous);
     } finally {
       setLoading(false);
     }
@@ -68,7 +70,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
         {/* Banner metadata (Mode, Difficulty, Star) */}
         <div className="flex justify-between items-center mb-2.5">
           <div className="flex items-center gap-1.5">
-            <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
+            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
               hackathon.mode === 'online' 
                 ? 'bg-secondary/10 text-secondary' 
                 : hackathon.mode === 'offline'
@@ -77,7 +79,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
             }`}>
               {hackathon.mode}
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-beige/50 text-slate-400">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-beige/50 text-slate-400">
               {getDifficulty()}
             </span>
           </div>
@@ -101,10 +103,10 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
         </h3>
         
         {/* Organizer */}
-        <p className="text-[10px] text-slate-400 font-semibold mb-3">Organized by {hackathon.organizer}</p>
+        <p className="text-[11px] text-slate-400 font-semibold mb-3">Organized by {hackathon.organizer}</p>
 
         {/* Details list */}
-        <div className="space-y-1.5 mb-4 text-[11px] text-slate-400 font-medium">
+        <div className="space-y-1.5 mb-4 text-xs text-slate-400 font-medium">
           <div className="flex items-center gap-2">
             <Calendar size={13} className="text-slate-400 shrink-0" />
             <span>Event: {formattedDate}</span>
@@ -120,7 +122,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
           {formattedDeadline && (
             <div className="flex items-center gap-2 text-rose-700 bg-rose-50 border border-rose-100 rounded px-1.5 py-0.5 w-max">
               <Clock size={11} className="shrink-0" />
-              <span className="text-[9px] font-bold">Register before: {formattedDeadline}</span>
+              <span className="text-[10px] font-bold">Register before: {formattedDeadline}</span>
             </div>
           )}
           <div className="flex items-center gap-2 pt-1.5 text-slate-200 font-bold">
@@ -133,7 +135,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
         {hackathon.tags && hackathon.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-4">
             {hackathon.tags.map(tag => (
-              <span key={tag} className="px-1.5 py-0.5 rounded border border-beige bg-secondary-light text-slate-500 text-[9px] font-mono">
+              <span key={tag} className="px-1.5 py-0.5 rounded border border-beige bg-secondary-light text-slate-500 text-[10px] font-mono">
                 {tag}
               </span>
             ))}
@@ -142,7 +144,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
       </div>
 
       {/* Action links */}
-      <div className="border-t border-beige pt-3 mt-auto flex justify-between items-center text-[10px]">
+      <div className="border-t border-beige pt-3 mt-auto flex justify-between items-center text-[11px]">
         <span className="text-slate-400 font-semibold flex items-center gap-1">
           <Users size={12} className="text-slate-400" />
           Size: {hackathon.teamSize?.min || 1}-{hackathon.teamSize?.max || 4} Members

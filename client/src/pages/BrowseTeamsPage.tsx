@@ -22,7 +22,7 @@ const BrowseTeamsPage: React.FC = () => {
     // Fetch filter reference hackathons
     const fetchHackathons = async () => {
       try {
-        const res = await api.get('/hackathons');
+        const res = await api.get('/hackathons', { cacheTtl: 60000 });
         setHackathons(res.data.data);
       } catch (error) {
         console.error('Failed to load filter hackathons list:', error);
@@ -41,7 +41,7 @@ const BrowseTeamsPage: React.FC = () => {
         if (selectedSkill) queryParams.append('skill', selectedSkill);
         if (selectedHackathon) queryParams.append('hackathonId', selectedHackathon);
 
-        const response = await api.get(`/teams?${queryParams.toString()}`);
+        const response = await api.get(`/teams?${queryParams.toString()}`, { cacheTtl: 30000 });
         let fetchedTeams = response.data.data.teams as Team[];
 
         // Apply local search filtering for name/description match
@@ -100,7 +100,7 @@ const BrowseTeamsPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
           {/* Search bar */}
           <div className="text-left">
-            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Search Keywords</label>
+            <label className="text-[11px] uppercase font-bold text-slate-400 block mb-1">Search Keywords</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                 <Search size={14} />
@@ -117,7 +117,7 @@ const BrowseTeamsPage: React.FC = () => {
 
           {/* Skills list */}
           <div className="text-left">
-            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Skill Wanted</label>
+            <label className="text-[11px] uppercase font-bold text-slate-400 block mb-1">Skill Wanted</label>
             <select
               value={selectedSkill}
               onChange={(e) => setSelectedSkill(e.target.value)}
@@ -132,7 +132,7 @@ const BrowseTeamsPage: React.FC = () => {
 
           {/* Hackathons lists */}
           <div className="text-left">
-            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Hackathon Target</label>
+            <label className="text-[11px] uppercase font-bold text-slate-400 block mb-1">Hackathon Target</label>
             <select
               value={selectedHackathon}
               onChange={(e) => setSelectedHackathon(e.target.value)}
@@ -159,7 +159,7 @@ const BrowseTeamsPage: React.FC = () => {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-2">
           <Loader2 className="animate-spin text-brown" size={32} />
-          <p className="text-slate-500 text-sm font-semibold">Retrieving teams list...</p>
+          <p className="text-slate-500 text-sm font-semibold">Loading…</p>
         </div>
       ) : teams.length === 0 ? (
         <div className="bg-cream/40 border border-beige rounded-xl p-12 text-center max-w-md mx-auto">

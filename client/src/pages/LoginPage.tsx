@@ -58,9 +58,9 @@ const LoginPage: React.FC = () => {
               Hack<span className="text-primary">Match</span> Portal
             </span>
           </div>
-          <h2 className="text-lg font-bold text-brown tracking-tight">Access Campus Workspace</h2>
+          <h2 className="text-lg font-bold text-brown tracking-tight">Sign in to HackMatch</h2>
           <p className="mt-1 text-xs text-slate-500 font-semibold">
-            Connect with student teams and manage sprint applications.
+            Pick up where you left off.
           </p>
         </div>
 
@@ -84,7 +84,7 @@ const LoginPage: React.FC = () => {
           <div className="space-y-3.5">
             {/* Email input */}
             <div>
-              <label htmlFor="email" className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label htmlFor="email" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Email Address
               </label>
               <div className="relative">
@@ -108,13 +108,13 @@ const LoginPage: React.FC = () => {
                 />
               </div>
               {fieldErrors.email && (
-                <p className="text-[10px] text-rose-700 mt-1 font-bold">{fieldErrors.email}</p>
+                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.email}</p>
               )}
             </div>
 
             {/* Password input */}
             <div>
-              <label htmlFor="password" className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              <label htmlFor="password" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Password
               </label>
               <div className="relative">
@@ -138,7 +138,7 @@ const LoginPage: React.FC = () => {
                 />
               </div>
               {fieldErrors.password && (
-                <p className="text-[10px] text-rose-700 mt-1 font-bold">{fieldErrors.password}</p>
+                <p className="text-[11px] text-rose-700 mt-1 font-bold">{fieldErrors.password}</p>
               )}
             </div>
           </div>

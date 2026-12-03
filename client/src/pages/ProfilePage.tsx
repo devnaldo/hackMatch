@@ -75,6 +75,7 @@ const ProfilePage: React.FC = () => {
   const validate = () => {
     const errs: Record<string, string> = {};
     if (!name.trim()) errs.name = 'Name is required';
+    else if (name.trim().length < 2) errs.name = 'Name must be at least 2 characters';
     if (!college.trim()) errs.college = 'College is required';
     
     // Check URLs prefix
@@ -226,7 +227,7 @@ const ProfilePage: React.FC = () => {
                   maxLength={500}
                   className="block w-full px-3 py-2 bg-cream border border-beige rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-brown placeholder-slate-400"
                 />
-                <span className="text-[10px] text-slate-400 block mt-1 text-right">
+                <span className="text-[11px] text-slate-400 block mt-1 text-right">
                   {bio.length} / 500 characters
                 </span>
               </div>
@@ -397,7 +398,7 @@ const ProfilePage: React.FC = () => {
                     title={`Earned on ${new Date(badge.earnedAt).toLocaleDateString()}`}
                   >
                     <span>🎖️</span> {badge.skill}
-                    <span className="text-[9px] uppercase bg-peach/40 text-brown px-1 rounded">
+                    <span className="text-[10px] uppercase bg-peach/40 text-brown px-1 rounded">
                       {badge.level}
                     </span>
                   </span>

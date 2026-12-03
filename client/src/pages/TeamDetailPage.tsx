@@ -58,7 +58,7 @@ const TeamDetailPage: React.FC = () => {
       <div className="min-h-screen bg-cream flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="animate-spin text-brown" size={36} />
-          <p className="text-sm font-semibold text-slate-500">Retrieving team details...</p>
+          <p className="text-sm font-semibold text-slate-500">Loading…</p>
         </div>
       </div>
     );
@@ -208,8 +208,8 @@ const TeamDetailPage: React.FC = () => {
                   />
                   <div>
                     <h4 className="text-sm font-bold text-brown">{member.name}</h4>
-                    <p className="text-[10px] text-slate-400 font-semibold line-clamp-1">{member.college}</p>
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-beige/40 text-brown mt-1">
+                    <p className="text-[11px] text-slate-400 font-semibold line-clamp-1">{member.college}</p>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-beige/40 text-brown mt-1">
                       {member.experience}
                     </span>
                     <div className="flex flex-wrap gap-1 mt-2.5">
@@ -229,7 +229,7 @@ const TeamDetailPage: React.FC = () => {
           {/* Compatibility info */}
           {!isMember && (
             <div className="bg-beige/35 border border-beige text-slate-200 rounded-xl p-6 text-center">
-              <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2 flex items-center justify-center gap-1">
+              <span className="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-2 flex items-center justify-center gap-1">
                 <Sparkles size={12} className="text-terracotta" /> Team Compatibility
               </span>
               <CompatibilityBadge score={teamScore} size="lg" />

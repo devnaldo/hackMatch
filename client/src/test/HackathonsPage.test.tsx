@@ -39,7 +39,7 @@ describe('HackathonsPage', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/loading hackathons list/i)).toBeInTheDocument();
+    expect(screen.getByText(/loading/i)).toBeInTheDocument();
     expect(await screen.findByText('NovaHack 2027')).toBeInTheDocument();
   });
 
