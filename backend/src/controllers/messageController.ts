@@ -13,10 +13,7 @@ export async function getTeamMessages(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    const isMember = await prisma.teamMember.findFirst({
-      where: { teamId, userId },
-    });
-
+    const isMember = await prisma.teamMember.findFirst({ where: { teamId, userId } });
     if (!isMember && req.user?.role !== 'admin') {
       return res.status(403).json({ success: false, data: null, message: 'Only team members can access team chat.' });
     }
@@ -24,6 +21,7 @@ export async function getTeamMessages(req: AuthRequest, res: Response) {
     const messages = await prisma.message.findMany({
       where: { teamId },
       orderBy: { createdAt: 'asc' },
+      take: 200,
       include: { sender: true },
     });
 
@@ -33,11 +31,7 @@ export async function getTeamMessages(req: AuthRequest, res: Response) {
       message: 'Team messages retrieved successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to fetch team messages.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch team messages.' });
   }
 }
 
@@ -50,23 +44,22 @@ export async function sendMessage(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    if (!teamId || !content) {
-      return res.status(400).json({ success: false, data: null, message: 'Team ID and content are required.' });
+    const team = await prisma.team.findUnique({ where: { id: teamId } });
+    if (!team) {
+      return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
+    }
+
+    const isMember = await prisma.teamMember.findFirst({ where: { teamId, userId: senderId } });
+    if (!isMember && req.user?.role !== 'admin') {
+      return res.status(403).json({ success: false, data: null, message: 'Only team members can post in this chat.' });
     }
 
     const message = await prisma.message.create({
-      data: {
-        teamId,
-        senderId,
-        content,
-        type: type || 'text',
-      },
+      data: { teamId, senderId, content, type: type || 'text' },
       include: { sender: true },
     });
 
     const formatted = formatMessage(message);
-
-    // Broadcast message via WebSockets
     SocketService.sendMessageToTeam(teamId, formatted);
 
     return res.status(201).json({
@@ -75,10 +68,6 @@ export async function sendMessage(req: AuthRequest, res: Response) {
       message: 'Message sent successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to send message.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to send message.' });
   }
 }

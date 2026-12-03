@@ -8,8 +8,7 @@ import {
   Award, 
   Lightbulb, 
   Trash2, 
-  Ban, 
-  CheckCircle,
+  Ban,
   BarChart3,
   Loader2,
   AlertTriangle,
@@ -64,7 +63,7 @@ const AdminPage: React.FC = () => {
       if (roleFilter) filterParams.append('role', roleFilter);
 
       const usersRes = await api.get(`/admin/users?${filterParams.toString()}`);
-      setUsers(usersRes.data.data);
+      setUsers(usersRes.data.data.users);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to retrieve admin resources.');
     } finally {
@@ -247,7 +246,7 @@ const AdminPage: React.FC = () => {
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <p className="text-xs font-bold text-brown">{item.name}</p>
                         {item.role === 'admin' && (
-                          <span className="text-[8px] uppercase tracking-wider bg-brown text-white font-extrabold px-1.5 py-0.5 rounded">
+                          <span className="text-[8px] uppercase tracking-wider bg-primary text-ink font-extrabold px-1.5 py-0.5 rounded">
                             Admin
                           </span>
                         )}
@@ -307,13 +306,13 @@ const AdminPage: React.FC = () => {
                   const percent = Math.round((item.count / stats.totalIdeas) * 100) || 0;
                   return (
                     <div key={item._id} className="text-left">
-                      <div className="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
+                      <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1">
                         <span>{item._id || 'Other'}</span>
                         <span>{item.count} ({percent}%)</span>
                       </div>
                       <div className="w-full bg-beige/40 rounded-full h-1.5">
                         <div 
-                          className="bg-brown rounded-full h-1.5 transition-all duration-500" 
+                          className="bg-primary rounded-full h-1.5 transition-all duration-500" 
                           style={{ width: `${percent}%` }}
                         />
                       </div>
@@ -338,7 +337,7 @@ const AdminPage: React.FC = () => {
                   const percent = Math.round((item.count / stats.totalHackathons) * 100) || 0;
                   return (
                     <div key={item._id} className="text-left">
-                      <div className="flex justify-between text-[10px] font-bold text-slate-600 mb-1 capitalize">
+                      <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1 capitalize">
                         <span>{item._id}</span>
                         <span>{item.count} ({percent}%)</span>
                       </div>

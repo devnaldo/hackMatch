@@ -1,41 +1,40 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
 import { cache } from '../config/redis';
-import { formatTeam, formatUser } from '../utils/formatters';
+import { formatTeam } from '../utils/formatters';
 import { AuthRequest } from '../middleware/auth';
-import { SocketService } from '../services/socketService';
+
+const teamInclude = {
+  leader: true,
+  members: { include: { user: true } },
+  hackathon: true,
+};
 
 export async function getTeams(req: Request, res: Response) {
   try {
-    const { search, skill, hackathonId, status, page = '1', limit = '12' } = req.query;
+    const { search, skill, hackathonId, status, page, limit } = req.query as unknown as {
+      search?: string;
+      skill?: string;
+      hackathonId?: string;
+      status?: string;
+      page: number;
+      limit: number;
+    };
 
-    const cacheKey = `teams_query:${search || ''}:${skill || ''}:${hackathonId || ''}:${status || ''}:${page}:${limit}`;
-
-    const cachedData = await cache.get(cacheKey);
-    if (cachedData) {
-      return res.status(200).json(cachedData);
-    }
-
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 12;
+    const pageNum = page;
+    const limitNum = limit;
     const skip = (pageNum - 1) * limitNum;
 
     const where: any = {};
 
-    if (hackathonId) {
-      where.hackathonId = hackathonId as string;
-    }
-
-    if (status) {
-      where.status = status as string;
-    }
-
+    if (hackathonId) where.hackathonId = hackathonId;
+    if (status) where.status = status;
+    if (skill) where.requiredSkills = { contains: skill, mode: 'insensitive' };
     if (search) {
-      const q = search as string;
       where.OR = [
-        { teamName: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
-        { projectIdea: { contains: q, mode: 'insensitive' } },
+        { teamName: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        { projectIdea: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -45,30 +44,15 @@ export async function getTeams(req: Request, res: Response) {
         skip,
         take: limitNum,
         orderBy: { createdAt: 'desc' },
-        include: {
-          leader: true,
-          members: {
-            include: { user: true },
-          },
-          hackathon: true,
-        },
+        include: teamInclude,
       }),
       prisma.team.count({ where }),
     ]);
 
-    let formattedTeams = teams.map(formatTeam);
-
-    if (skill) {
-      const targetSkill = (skill as string).toLowerCase();
-      formattedTeams = formattedTeams.filter((t) =>
-        t?.requiredSkills.some((s: string) => s.toLowerCase().includes(targetSkill))
-      );
-    }
-
-    const responsePayload = {
+    return res.status(200).json({
       success: true,
       data: {
-        teams: formattedTeams,
+        teams: teams.map(formatTeam),
         pagination: {
           total,
           page: pageNum,
@@ -77,17 +61,9 @@ export async function getTeams(req: Request, res: Response) {
         },
       },
       message: 'Teams retrieved successfully.',
-    };
-
-    await cache.set(cacheKey, responsePayload, 30); // Cache for 30s
-
-    return res.status(200).json(responsePayload);
-  } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to fetch teams.',
     });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch teams.' });
   }
 }
 
@@ -95,16 +71,7 @@ export async function getTeamById(req: Request, res: Response) {
   try {
     const { id } = req.params;
 
-    const team = await prisma.team.findUnique({
-      where: { id },
-      include: {
-        leader: true,
-        members: {
-          include: { user: true },
-        },
-        hackathon: true,
-      },
-    });
+    const team = await prisma.team.findUnique({ where: { id }, include: teamInclude });
 
     if (!team) {
       return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
@@ -116,11 +83,7 @@ export async function getTeamById(req: Request, res: Response) {
       message: 'Team details retrieved.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to fetch team.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch team.' });
   }
 }
 
@@ -133,12 +96,11 @@ export async function createTeam(req: AuthRequest, res: Response) {
 
     const { teamName, description, requiredSkills, maxSize, hackathonId, projectIdea, tags } = req.body;
 
-    if (!teamName || !description) {
-      return res.status(400).json({
-        success: false,
-        data: null,
-        message: 'Team name and description are required.',
-      });
+    if (hackathonId) {
+      const hackathon = await prisma.hackathon.findUnique({ where: { id: hackathonId } });
+      if (!hackathon) {
+        return res.status(400).json({ success: false, data: null, message: 'The selected hackathon does not exist.' });
+      }
     }
 
     const team = await prisma.team.create({
@@ -147,23 +109,13 @@ export async function createTeam(req: AuthRequest, res: Response) {
         description,
         leaderId,
         requiredSkills: JSON.stringify(Array.isArray(requiredSkills) ? requiredSkills : []),
-        maxSize: maxSize ? parseInt(maxSize, 10) : 4,
+        maxSize: maxSize || 4,
         hackathonId: hackathonId || null,
         projectIdea: projectIdea || '',
         tags: JSON.stringify(Array.isArray(tags) ? tags : []),
-        members: {
-          create: {
-            userId: leaderId,
-          },
-        },
+        members: { create: { userId: leaderId } },
       },
-      include: {
-        leader: true,
-        members: {
-          include: { user: true },
-        },
-        hackathon: true,
-      },
+      include: teamInclude,
     });
 
     await cache.delPattern('teams_query');
@@ -174,11 +126,7 @@ export async function createTeam(req: AuthRequest, res: Response) {
       message: 'Team created successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to create team.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to create team.' });
   }
 }
 
@@ -193,7 +141,7 @@ export async function updateTeam(req: AuthRequest, res: Response) {
     }
 
     if (team.leaderId !== userId && req.user?.role !== 'admin') {
-      return res.status(403).json({ success: false, data: null, message: 'Only team leader or admin can edit team.' });
+      return res.status(403).json({ success: false, data: null, message: 'Only the team leader or an admin can edit this team.' });
     }
 
     const { teamName, description, requiredSkills, maxSize, status, projectIdea, tags } = req.body;
@@ -202,7 +150,7 @@ export async function updateTeam(req: AuthRequest, res: Response) {
     if (teamName !== undefined) updateData.teamName = teamName;
     if (description !== undefined) updateData.description = description;
     if (requiredSkills !== undefined) updateData.requiredSkills = JSON.stringify(Array.isArray(requiredSkills) ? requiredSkills : []);
-    if (maxSize !== undefined) updateData.maxSize = parseInt(maxSize, 10);
+    if (maxSize !== undefined) updateData.maxSize = maxSize;
     if (status !== undefined) updateData.status = status;
     if (projectIdea !== undefined) updateData.projectIdea = projectIdea;
     if (tags !== undefined) updateData.tags = JSON.stringify(Array.isArray(tags) ? tags : []);
@@ -210,11 +158,7 @@ export async function updateTeam(req: AuthRequest, res: Response) {
     const updatedTeam = await prisma.team.update({
       where: { id },
       data: updateData,
-      include: {
-        leader: true,
-        members: { include: { user: true } },
-        hackathon: true,
-      },
+      include: teamInclude,
     });
 
     await cache.delPattern('teams_query');
@@ -225,11 +169,7 @@ export async function updateTeam(req: AuthRequest, res: Response) {
       message: 'Team updated successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to update team.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to update team.' });
   }
 }
 
@@ -244,23 +184,15 @@ export async function deleteTeam(req: AuthRequest, res: Response) {
     }
 
     if (team.leaderId !== userId && req.user?.role !== 'admin') {
-      return res.status(403).json({ success: false, data: null, message: 'Only team leader or admin can delete team.' });
+      return res.status(403).json({ success: false, data: null, message: 'Only the team leader or an admin can delete this team.' });
     }
 
     await prisma.team.delete({ where: { id } });
     await cache.delPattern('teams_query');
 
-    return res.status(200).json({
-      success: true,
-      data: null,
-      message: 'Team deleted successfully.',
-    });
+    return res.status(200).json({ success: true, data: null, message: 'Team deleted successfully.' });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to delete team.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to delete team.' });
   }
 }
 
@@ -273,48 +205,38 @@ export async function joinTeam(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    const team = await prisma.team.findUnique({
-      where: { id },
-      include: { members: true },
+    const result = await prisma.$transaction(async (tx) => {
+      const team = await tx.team.findUnique({ where: { id }, include: { members: true } });
+
+      if (!team) return { error: 'not_found' as const };
+      if (team.status === 'closed') return { error: 'closed' as const };
+      if (team.members.length >= team.maxSize) return { error: 'full' as const };
+      if (team.members.some((m) => m.userId === userId)) return { error: 'member' as const };
+
+      await tx.teamMember.create({ data: { teamId: id, userId } });
+
+      if (team.members.length + 1 >= team.maxSize) {
+        await tx.team.update({ where: { id }, data: { status: 'full' } });
+      }
+
+      return { teamId: id };
     });
 
-    if (!team) {
-      return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
-    }
-
-    if (team.members.length >= team.maxSize) {
-      return res.status(400).json({ success: false, data: null, message: 'Team is already full.' });
-    }
-
-    const alreadyMember = team.members.some((m) => m.userId === userId);
-    if (alreadyMember) {
-      return res.status(400).json({ success: false, data: null, message: 'You are already a member of this team.' });
-    }
-
-    await prisma.teamMember.create({
-      data: {
-        teamId: id,
-        userId,
-      },
-    });
-
-    if (team.members.length + 1 >= team.maxSize) {
-      await prisma.team.update({
-        where: { id },
-        data: { status: 'full' },
-      });
+    if ('error' in result) {
+      const messages: Record<string, string> = {
+        not_found: 'Team not found.',
+        closed: 'This team is closed.',
+        full: 'Team is already full.',
+        member: 'You are already a member of this team.',
+      };
+      const code = String(result.error);
+      const status = code === 'not_found' ? 404 : 400;
+      return res.status(status).json({ success: false, data: null, message: messages[code] });
     }
 
     await cache.delPattern('teams_query');
 
-    const updatedTeam = await prisma.team.findUnique({
-      where: { id },
-      include: {
-        leader: true,
-        members: { include: { user: true } },
-        hackathon: true,
-      },
-    });
+    const updatedTeam = await prisma.team.findUnique({ where: { id }, include: teamInclude });
 
     return res.status(200).json({
       success: true,
@@ -322,11 +244,7 @@ export async function joinTeam(req: AuthRequest, res: Response) {
       message: 'Joined team successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to join team.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to join team.' });
   }
 }
 
@@ -339,45 +257,67 @@ export async function leaveTeam(req: AuthRequest, res: Response) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
     }
 
-    const teamMember = await prisma.teamMember.findUnique({
-      where: {
-        teamId_userId: {
-          teamId: id,
-          userId,
-        },
-      },
+    const team = await prisma.team.findUnique({ where: { id } });
+    if (!team) {
+      return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
+    }
+
+    if (team.leaderId === userId) {
+      return res.status(400).json({ success: false, data: null, message: 'Team leaders must disband the team instead of leaving.' });
+    }
+
+    const membership = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: id, userId } },
     });
 
-    if (!teamMember) {
+    if (!membership) {
       return res.status(400).json({ success: false, data: null, message: 'You are not a member of this team.' });
     }
 
-    await prisma.teamMember.delete({
-      where: {
-        teamId_userId: {
-          teamId: id,
-          userId,
-        },
-      },
-    });
-
-    await prisma.team.update({
-      where: { id },
-      data: { status: 'open' },
-    });
-
+    await prisma.teamMember.delete({ where: { teamId_userId: { teamId: id, userId } } });
+    await prisma.team.update({ where: { id }, data: { status: 'open' } });
     await cache.delPattern('teams_query');
 
-    return res.status(200).json({
-      success: true,
-      data: null,
-      message: 'Left team successfully.',
-    });
+    return res.status(200).json({ success: true, data: null, message: 'Left team successfully.' });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to leave team.',
+    return res.status(500).json({ success: false, data: null, message: 'Failed to leave team.' });
+  }
+}
+
+export async function removeMember(req: AuthRequest, res: Response) {
+  try {
+    const actorId = req.user?.id;
+    const { id, userId } = req.params;
+
+    const team = await prisma.team.findUnique({ where: { id } });
+    if (!team) {
+      return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
+    }
+
+    if (team.leaderId !== actorId && req.user?.role !== 'admin') {
+      return res.status(403).json({ success: false, data: null, message: 'Only the team leader or an admin can remove members.' });
+    }
+
+    if (team.leaderId === userId) {
+      return res.status(400).json({ success: false, data: null, message: 'The team leader cannot be removed.' });
+    }
+
+    const membership = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: id, userId } },
     });
+
+    if (!membership) {
+      return res.status(404).json({ success: false, data: null, message: 'This user is not a member of the team.' });
+    }
+
+    await prisma.teamMember.delete({ where: { teamId_userId: { teamId: id, userId } } });
+    if (team.status === 'full') {
+      await prisma.team.update({ where: { id }, data: { status: 'open' } });
+    }
+    await cache.delPattern('teams_query');
+
+    return res.status(200).json({ success: true, data: null, message: 'Member removed successfully.' });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to remove member.' });
   }
 }

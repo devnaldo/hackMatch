@@ -30,7 +30,7 @@ export const calculateCompatibility = (userA: User, userB: User): number => {
   const expA = expMap[userA.experience] || 1;
   const expB = expMap[userB.experience] || 1;
   const diff = Math.abs(expA - expB);
-  let experiencePoints = 0;
+  let experiencePoints: number;
   if (diff === 0) {
     experiencePoints = 20;
   } else if (diff === 1) {

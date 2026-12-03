@@ -8,13 +8,12 @@ export function parseJsonArray(jsonString: string | null | undefined): string[] 
   }
 }
 
-export function formatUser(user: any) {
+export function formatUser(user: any, includePrivate = false) {
   if (!user) return null;
-  return {
+  const base = {
     _id: user.id,
     id: user.id,
     name: user.name,
-    email: user.email,
     college: user.college,
     branch: user.branch || '',
     bio: user.bio || '',
@@ -25,13 +24,22 @@ export function formatUser(user: any) {
     linkedinUrl: user.linkedinUrl || '',
     portfolioUrl: user.portfolioUrl || '',
     isAvailable: user.isAvailable,
-    role: user.role,
-    isBanned: user.isBanned,
     teamsJoined: user.teamMemberships ? user.teamMemberships.map((tm: any) => tm.teamId) : [],
     hackathonsInterested: user.hackathonRegistrations ? user.hackathonRegistrations.map((hr: any) => hr.hackathonId) : [],
     badges: user.badges ? user.badges.map((b: any) => ({ skill: b.skill, level: b.level, earnedAt: b.earnedAt.toISOString() })) : [],
     createdAt: user.createdAt?.toISOString(),
     updatedAt: user.updatedAt?.toISOString(),
+  };
+
+  if (!includePrivate) {
+    return base;
+  }
+
+  return {
+    ...base,
+    email: user.email,
+    role: user.role,
+    isBanned: user.isBanned,
   };
 }
 

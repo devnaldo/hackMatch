@@ -1,60 +1,40 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import { useNotificationStore } from './store/notificationStore';
 import { getSocket, disconnectSocket } from './utils/socket';
-import { Loader2 } from 'lucide-react';
-
-// Components
 import Navbar from './components/Navbar';
+import ServerStatusBanner from './components/ServerStatusBanner';
+import CommandPalette from './components/CommandPalette';
+import Toaster from './components/Toaster';
+import RouteFallback from './components/RouteFallback';
+import { ProtectedRoute } from './components/ProtectedRoute';
 
-// Pages
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
-import ProfilePage from './pages/ProfilePage';
-import UserProfilePage from './pages/UserProfilePage';
-import HackathonsPage from './pages/HackathonsPage';
-import HackathonDetailPage from './pages/HackathonDetailPage';
-import BrowseTeamsPage from './pages/BrowseTeamsPage';
-import TeamDetailPage from './pages/TeamDetailPage';
-import CreateTeamPage from './pages/CreateTeamPage';
-import MyTeamPage from './pages/MyTeamPage';
-import FindTeammatesPage from './pages/FindTeammatesPage';
-import ProjectIdeasPage from './pages/ProjectIdeasPage';
-import NotificationsPage from './pages/NotificationsPage';
-import AdminPage from './pages/AdminPage';
-
-// Protected Route wrapper component
-interface ProtectedRouteProps {
-  children: React.ReactNode;
-}
-
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, loading } = useAuthStore();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="animate-spin text-primary" size={32} />
-      </div>
-    );
-  }
-
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
-};
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
+const HackathonsPage = lazy(() => import('./pages/HackathonsPage'));
+const HackathonDetailPage = lazy(() => import('./pages/HackathonDetailPage'));
+const BrowseTeamsPage = lazy(() => import('./pages/BrowseTeamsPage'));
+const TeamDetailPage = lazy(() => import('./pages/TeamDetailPage'));
+const CreateTeamPage = lazy(() => import('./pages/CreateTeamPage'));
+const MyTeamPage = lazy(() => import('./pages/MyTeamPage'));
+const FindTeammatesPage = lazy(() => import('./pages/FindTeammatesPage'));
+const ProjectIdeasPage = lazy(() => import('./pages/ProjectIdeasPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 const App: React.FC = () => {
   const { isAuthenticated, token, fetchCurrentUser, user } = useAuthStore();
   const { addNotification, fetchNotifications } = useNotificationStore();
 
-  // 1. Fetch user data on startup if token exists
   useEffect(() => {
     fetchCurrentUser();
   }, [fetchCurrentUser]);
 
-  // 2. Manage Socket.io connections for real-time notifications
   useEffect(() => {
     if (!isAuthenticated || !token || !user) {
       disconnectSocket();
@@ -62,22 +42,14 @@ const App: React.FC = () => {
     }
 
     const socket = getSocket(token);
-
     if (!socket.connected) {
       socket.connect();
     }
 
-    // Join personal notification room
-    socket.emit('join_room', { userId: user._id });
+    socket.emit('join_room');
 
-    // Listeners
-    socket.on('receive_notification', (notification: any) => {
-      addNotification(notification);
-    });
-
-    socket.on('badge_update', () => {
-      fetchNotifications();
-    });
+    socket.on('receive_notification', addNotification);
+    socket.on('badge_update', fetchNotifications);
 
     return () => {
       socket.off('receive_notification');
@@ -87,99 +59,35 @@ const App: React.FC = () => {
 
   return (
     <Router>
-      <div className="flex flex-col min-h-screen bg-slate-50">
-        {/* Navigation bar */}
+      <div className="flex min-h-screen flex-col bg-ink text-fg">
+        <ServerStatusBanner />
         <Navbar />
-
-        {/* Viewport page container */}
+        <CommandPalette />
+        <Toaster />
         <main className="flex-grow">
-          <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/profile/:id" element={<UserProfilePage />} />
-            <Route path="/hackathons" element={<HackathonsPage />} />
-            <Route path="/hackathons/:id" element={<HackathonDetailPage />} />
-            <Route path="/ideas" element={<ProjectIdeasPage />} />
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/profile/:id" element={<UserProfilePage />} />
+              <Route path="/hackathons" element={<HackathonsPage />} />
+              <Route path="/hackathons/:id" element={<HackathonDetailPage />} />
+              <Route path="/ideas" element={<ProjectIdeasPage />} />
 
-            {/* Protected user routes */}
-            <Route 
-              path="/dashboard" 
-              element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/profile" 
-              element={
-                <ProtectedRoute>
-                  <ProfilePage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/teams" 
-              element={
-                <ProtectedRoute>
-                  <BrowseTeamsPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/teams/:id" 
-              element={
-                <ProtectedRoute>
-                  <TeamDetailPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/teams/create" 
-              element={
-                <ProtectedRoute>
-                  <CreateTeamPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/my-team" 
-              element={
-                <ProtectedRoute>
-                  <MyTeamPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/match" 
-              element={
-                <ProtectedRoute>
-                  <FindTeammatesPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/notifications" 
-              element={
-                <ProtectedRoute>
-                  <NotificationsPage />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/admin" 
-              element={
-                <ProtectedRoute>
-                  <AdminPage />
-                </ProtectedRoute>
-              } 
-            />
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+              <Route path="/teams" element={<ProtectedRoute><BrowseTeamsPage /></ProtectedRoute>} />
+              <Route path="/teams/:id" element={<ProtectedRoute><TeamDetailPage /></ProtectedRoute>} />
+              <Route path="/teams/create" element={<ProtectedRoute><CreateTeamPage /></ProtectedRoute>} />
+              <Route path="/my-team" element={<ProtectedRoute><MyTeamPage /></ProtectedRoute>} />
+              <Route path="/match" element={<ProtectedRoute><FindTeammatesPage /></ProtectedRoute>} />
+              <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
 
-            {/* Catch all fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </main>
       </div>
     </Router>

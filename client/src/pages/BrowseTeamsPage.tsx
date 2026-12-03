@@ -38,11 +38,11 @@ const BrowseTeamsPage: React.FC = () => {
         const queryParams = new URLSearchParams();
         queryParams.append('status', 'open'); // default browse only open teams
 
-        if (selectedSkill) queryParams.append('skills', selectedSkill);
+        if (selectedSkill) queryParams.append('skill', selectedSkill);
         if (selectedHackathon) queryParams.append('hackathonId', selectedHackathon);
 
         const response = await api.get(`/teams?${queryParams.toString()}`);
-        let fetchedTeams = response.data.data as Team[];
+        let fetchedTeams = response.data.data.teams as Team[];
 
         // Apply local search filtering for name/description match
         if (searchVal.trim()) {
@@ -89,7 +89,7 @@ const BrowseTeamsPage: React.FC = () => {
         </div>
         <Link
           to="/teams/create"
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-brown text-white text-sm font-bold rounded-xl shadow-sm hover:bg-primary-hover self-start sm:self-auto transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-primary text-ink text-sm font-bold rounded-xl shadow-sm hover:bg-primary-hover self-start sm:self-auto transition-colors"
         >
           <FolderPlus size={16} /> Create a Team
         </Link>
@@ -110,7 +110,7 @@ const BrowseTeamsPage: React.FC = () => {
                 value={searchVal}
                 onChange={(e) => setSearchVal(e.target.value)}
                 placeholder="Search name, bio..."
-                className="block w-full pl-9 pr-3 py-2 bg-cream border border-beige rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
+                className="block w-full pl-9 pr-3 py-2 bg-cream border border-beige rounded-xl text-sm font-semibold text-slate-300 focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
               />
             </div>
           </div>
@@ -121,7 +121,7 @@ const BrowseTeamsPage: React.FC = () => {
             <select
               value={selectedSkill}
               onChange={(e) => setSelectedSkill(e.target.value)}
-              className="block w-full px-3 py-2 bg-cream border border-beige rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
+              className="block w-full px-3 py-2 bg-cream border border-beige rounded-xl text-sm font-semibold text-slate-300 focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
             >
               <option value="">Any Skill</option>
               {SKILLS_LIST.map(skill => (
@@ -136,7 +136,7 @@ const BrowseTeamsPage: React.FC = () => {
             <select
               value={selectedHackathon}
               onChange={(e) => setSelectedHackathon(e.target.value)}
-              className="block w-full px-3 py-2 bg-cream border border-beige rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
+              className="block w-full px-3 py-2 bg-cream border border-beige rounded-xl text-sm font-semibold text-slate-300 focus:outline-none focus:ring-1 focus:ring-brown focus:bg-cream"
             >
               <option value="">Any Hackathon</option>
               {hackathons.map(h => (
@@ -177,7 +177,7 @@ const BrowseTeamsPage: React.FC = () => {
             </button>
             <Link
               to="/teams/create"
-              className="px-4 py-2 bg-brown hover:bg-primary-hover text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
+              className="px-4 py-2 bg-primary hover:bg-primary-hover text-ink rounded-xl text-xs font-bold transition-colors shadow-sm"
             >
               Create a Team
             </Link>

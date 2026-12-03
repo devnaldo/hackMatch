@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { getAvatarUrlWithFallback } from '../utils/avatarUtils';
 import { 
-  Users, 
-  MapPin, 
-  Clock, 
-  Tag, 
-  ChevronLeft, 
-  MessageSquare,
+  Users,
+  Clock,
+  Tag,
+  ChevronLeft,
   AlertCircle,
   Loader2,
   CheckCircle,
@@ -23,7 +21,6 @@ import { calculateTeamCompatibility } from '../utils/matching';
 const TeamDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user: currentUser } = useAuthStore();
-  const navigate = useNavigate();
 
   const [team, setTeam] = useState<Team | null>(null);
   const [myRequests, setMyRequests] = useState<TeamRequest[]>([]);
@@ -44,7 +41,7 @@ const TeamDetailPage: React.FC = () => {
         setTeam(teamRes.data.data);
 
         // Fetch my requests to check pending states
-        const requestsRes = await api.get('/requests/my-requests');
+        const requestsRes = await api.get('/requests');
         setMyRequests(requestsRes.data.data);
       } catch (error) {
         console.error('Failed to load team details:', error);
@@ -72,7 +69,7 @@ const TeamDetailPage: React.FC = () => {
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
         <div className="bg-cream/40 rounded-xl p-8 border border-beige max-w-md mx-auto">
           <p className="text-slate-500 font-medium mb-6">Team details not found.</p>
-          <Link to="/teams" className="px-5 py-2.5 bg-brown text-white rounded-xl text-sm font-bold shadow-sm hover:bg-primary-hover transition-colors">
+          <Link to="/teams" className="px-5 py-2.5 bg-primary text-ink rounded-xl text-sm font-bold shadow-sm hover:bg-primary-hover transition-colors">
             Back to Browse Teams
           </Link>
         </div>
@@ -82,10 +79,6 @@ const TeamDetailPage: React.FC = () => {
 
   const membersList = (team.members || []) as User[];
   const isMember = membersList.some(m => m._id === currentUser._id);
-  const isLeader = typeof team.leaderId === 'string' 
-    ? team.leaderId === currentUser._id 
-    : (team.leaderId as User)._id === currentUser._id;
-
   const isFull = membersList.length >= team.maxSize;
 
   // Check if there is already a pending request sent by the current user to this team
@@ -99,14 +92,17 @@ const TeamDetailPage: React.FC = () => {
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!id) return;
-    
+    if (!id || !team) return;
+
     setSubmittingRequest(true);
     setErrorMsg('');
     try {
-      await api.post('/requests/join', {
+      const leaderProfileId = typeof team.leaderId === 'string' ? team.leaderId : (team.leaderId as User)._id;
+      await api.post('/requests', {
+        type: 'join_request',
+        receiverId: leaderProfileId,
         teamId: id,
-        message: requestMsg.trim() || undefined
+        message: requestMsg.trim() || undefined,
       });
       setRequestSent(true);
       setRequestMsg('');
@@ -120,7 +116,7 @@ const TeamDetailPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left">
       {/* Back Link */}
-      <Link to="/teams" className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-700 text-sm font-semibold mb-6 transition-colors">
+      <Link to="/teams" className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-300 text-sm font-semibold mb-6 transition-colors">
         <ChevronLeft size={16} /> Back to Open Teams
       </Link>
 
@@ -162,7 +158,7 @@ const TeamDetailPage: React.FC = () => {
               <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-beige mb-3">
                 Team Description
               </h3>
-              <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-wrap font-medium">
+              <p className="text-slate-400 text-sm leading-relaxed whitespace-pre-wrap font-medium">
                 {team.description}
               </p>
             </div>
@@ -173,7 +169,7 @@ const TeamDetailPage: React.FC = () => {
                 <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-beige mb-3">
                   Project Brief
                 </h3>
-                <p className="text-slate-600 text-sm leading-relaxed font-medium bg-cream p-4 rounded-xl border border-beige">
+                <p className="text-slate-400 text-sm leading-relaxed font-medium bg-cream p-4 rounded-xl border border-beige">
                   {team.projectIdea}
                 </p>
               </div>
@@ -232,7 +228,7 @@ const TeamDetailPage: React.FC = () => {
         <div className="space-y-6">
           {/* Compatibility info */}
           {!isMember && (
-            <div className="bg-beige/35 border border-beige text-slate-800 rounded-xl p-6 text-center">
+            <div className="bg-beige/35 border border-beige text-slate-200 rounded-xl p-6 text-center">
               <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2 flex items-center justify-center gap-1">
                 <Sparkles size={12} className="text-terracotta" /> Team Compatibility
               </span>
@@ -255,7 +251,7 @@ const TeamDetailPage: React.FC = () => {
                 <p className="text-sm font-bold text-brown">You are a team member</p>
                 <Link
                   to="/my-team"
-                  className="mt-4 block text-center w-full py-2 bg-brown hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition-colors shadow-sm"
+                  className="mt-4 block text-center w-full py-2 bg-primary hover:bg-primary-hover text-ink text-xs font-bold rounded-xl transition-colors shadow-sm"
                 >
                   Enter Team Room Chat
                 </Link>
@@ -265,7 +261,7 @@ const TeamDetailPage: React.FC = () => {
                 <div className="font-bold flex items-center gap-1">
                   <Clock size={14} /> Join Request Pending
                 </div>
-                <p className="mt-1 text-slate-600 leading-relaxed">
+                <p className="mt-1 text-slate-400 leading-relaxed">
                   You have already sent a request to join this team. The leader will review your credentials.
                 </p>
               </div>
@@ -274,7 +270,7 @@ const TeamDetailPage: React.FC = () => {
                 <div className="font-bold flex items-center gap-1">
                   <AlertCircle size={14} /> Team Roster is Full
                 </div>
-                <p className="mt-1 text-slate-600 leading-relaxed">
+                <p className="mt-1 text-slate-400 leading-relaxed">
                   This team has reached its capacity. You cannot send a request at this time.
                 </p>
               </div>
@@ -292,14 +288,14 @@ const TeamDetailPage: React.FC = () => {
                     <div className="font-bold flex items-center gap-1">
                       <CheckCircle size={14} className="text-sage" /> Request Sent!
                     </div>
-                    <p className="mt-1 text-slate-600 leading-relaxed">
+                    <p className="mt-1 text-slate-400 leading-relaxed">
                       Your join request was sent to the leader. You will be notified of their decision.
                     </p>
                   </div>
                 ) : (
                   <>
                     <div>
-                      <label className="text-xs font-bold text-slate-600 block mb-1">Optional Message</label>
+                      <label className="text-xs font-bold text-slate-400 block mb-1">Optional Message</label>
                       <textarea
                         value={requestMsg}
                         onChange={(e) => setRequestMsg(e.target.value)}
@@ -313,7 +309,7 @@ const TeamDetailPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={submittingRequest}
-                      className="w-full py-2.5 bg-brown hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center"
+                      className="w-full py-2.5 bg-primary hover:bg-primary-hover text-ink text-xs font-bold rounded-xl transition-colors flex items-center justify-center"
                     >
                       {submittingRequest ? (
                         <>

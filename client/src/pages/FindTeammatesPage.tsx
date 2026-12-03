@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useAuthStore } from '../store/authStore';
 import { Sparkles, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import api from '../api';
 import { User } from '../types';
 import UserCard from '../components/UserCard';
 
 const FindTeammatesPage: React.FC = () => {
-  const { user: currentUser } = useAuthStore();
-  const [matches, setMatches] = useState<{ user: User; score: number }[]>([]);
+  const [matches, setMatches] = useState<{ user: User; compatibilityScore: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -15,7 +13,7 @@ const FindTeammatesPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await api.get('/match/teammates');
+      const response = await api.get('/matches/teammates');
       setMatches(response.data.data);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to retrieve teammates recommendations.');
@@ -29,17 +27,17 @@ const FindTeammatesPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left text-[#2C2C2B] font-sans">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left text-brown font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8 pb-6 border-b border-beige">
         <div>
           <span className="text-primary font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 mb-1">
             <Sparkles size={14} className="text-primary" /> Student Compatibility Core
           </span>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#2D2D2D] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-brown tracking-tight">
             Teammate Discovery Directory
           </h1>
-          <p className="text-[#5A5A57] text-xs mt-1">
+          <p className="text-slate-400 text-xs mt-1">
             Recommended classmates sorted by stack compatibility, active coursework tags, and availability.
           </p>
         </div>
@@ -47,7 +45,7 @@ const FindTeammatesPage: React.FC = () => {
         <button
           onClick={fetchMatches}
           disabled={loading}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 border border-beige bg-white hover:bg-[#FAF8F5] text-brown rounded text-xs font-bold transition-colors shrink-0 self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 border border-beige bg-cream hover:bg-secondary-light text-brown rounded text-xs font-bold transition-colors shrink-0 self-start sm:self-auto"
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Refresh recommendations
         </button>
@@ -64,17 +62,17 @@ const FindTeammatesPage: React.FC = () => {
           <span>{error}</span>
         </div>
       ) : matches.length === 0 ? (
-        <div className="bg-white border border-beige rounded-lg p-12 text-center max-w-md mx-auto">
+        <div className="bg-cream border border-beige rounded-lg p-12 text-center max-w-md mx-auto">
           <Sparkles size={32} className="text-slate-300 mx-auto mb-4" />
-          <h3 className="text-xs font-bold text-[#2D2D2D]">No Matches Identified</h3>
+          <h3 className="text-xs font-bold text-brown">No Matches Identified</h3>
           <p className="text-slate-500 text-[11px] mt-1.5 leading-relaxed font-semibold">
             No matches found. Try defining more specific technical skills in your profile to trigger classmate alignment.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {matches.map(({ user: matchUser, score }) => (
-            <UserCard key={matchUser._id} user={matchUser} compatibilityScore={score} />
+          {matches.map(({ user: matchUser, compatibilityScore }) => (
+            <UserCard key={matchUser._id} user={matchUser} compatibilityScore={compatibilityScore} />
           ))}
         </div>
       )}

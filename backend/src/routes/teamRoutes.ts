@@ -1,6 +1,9 @@
 import { Router } from 'express';
-import { getTeams, getTeamById, createTeam, updateTeam, deleteTeam, joinTeam, leaveTeam } from '../controllers/teamController';
+import { getTeams, getTeamById, createTeam, updateTeam, deleteTeam, joinTeam, leaveTeam, removeMember } from '../controllers/teamController';
 import { authenticateToken } from '../middleware/auth';
+import { writeRateLimiter } from '../middleware/rateLimiter';
+import { validate } from '../middleware/validate';
+import { createTeamSchema, idParam, paginationQuery, teamMemberParams, updateTeamSchema } from '../validation/schemas';
 
 const router = Router();
 
@@ -8,32 +11,15 @@ const router = Router();
  * @openapi
  * /teams:
  *   get:
- *     summary: List teams with Redis caching, pagination, search, and skill filters
+ *     summary: List teams with pagination and filters
  *     tags: [Teams]
- *     parameters:
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *       - in: query
- *         name: skill
- *         schema: { type: string }
- *       - in: query
- *         name: hackathonId
- *         schema: { type: string }
- *       - in: query
- *         name: status
- *         schema: { type: string, enum: [open, full, closed] }
- *     responses:
- *       200: { description: List of teams }
  *   post:
- *     summary: Create a new team
+ *     summary: Create a team
  *     tags: [Teams]
  *     security: [{ bearerAuth: [] }]
- *     responses:
- *       201: { description: Team created }
  */
-router.get('/', getTeams);
-router.post('/', authenticateToken, createTeam);
+router.get('/', validate({ query: paginationQuery }), getTeams);
+router.post('/', authenticateToken, writeRateLimiter, validate({ body: createTeamSchema }), createTeam);
 
 /**
  * @openapi
@@ -42,27 +28,27 @@ router.post('/', authenticateToken, createTeam);
  *     summary: Get team details
  *     tags: [Teams]
  *   put:
- *     summary: Update team details
+ *     summary: Update a team (leader/admin)
  *     tags: [Teams]
  *     security: [{ bearerAuth: [] }]
  *   delete:
- *     summary: Delete team
+ *     summary: Delete a team (leader/admin)
  *     tags: [Teams]
  *     security: [{ bearerAuth: [] }]
  */
-router.get('/:id', getTeamById);
-router.put('/:id', authenticateToken, updateTeam);
-router.delete('/:id', authenticateToken, deleteTeam);
+router.get('/:id', validate({ params: idParam }), getTeamById);
+router.put('/:id', authenticateToken, validate({ params: idParam, body: updateTeamSchema }), updateTeam);
+router.delete('/:id', authenticateToken, validate({ params: idParam }), deleteTeam);
 
 /**
  * @openapi
  * /teams/{id}/join:
  *   post:
- *     summary: Join a team directly
+ *     summary: Join an open team directly
  *     tags: [Teams]
  *     security: [{ bearerAuth: [] }]
  */
-router.post('/:id/join', authenticateToken, joinTeam);
+router.post('/:id/join', authenticateToken, writeRateLimiter, validate({ params: idParam }), joinTeam);
 
 /**
  * @openapi
@@ -72,6 +58,16 @@ router.post('/:id/join', authenticateToken, joinTeam);
  *     tags: [Teams]
  *     security: [{ bearerAuth: [] }]
  */
-router.post('/:id/leave', authenticateToken, leaveTeam);
+router.post('/:id/leave', authenticateToken, validate({ params: idParam }), leaveTeam);
+
+/**
+ * @openapi
+ * /teams/{id}/members/{userId}:
+ *   delete:
+ *     summary: Remove a member (leader/admin)
+ *     tags: [Teams]
+ *     security: [{ bearerAuth: [] }]
+ */
+router.delete('/:id/members/:userId', authenticateToken, validate({ params: teamMemberParams }), removeMember);
 
 export default router;

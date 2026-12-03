@@ -94,7 +94,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         isAuthenticated: true,
         loading: false
       });
-    } catch (err: any) {
+    } catch {
       localStorage.removeItem('hackmatch_token');
       set({
         token: null,

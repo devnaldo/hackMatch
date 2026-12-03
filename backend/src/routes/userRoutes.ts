@@ -1,6 +1,8 @@
 import { Router } from 'express';
-import { getUsers, getUserById, updateProfile } from '../controllers/userController';
+import { getUsers, getUserById, lookupUserByEmail, updateProfile } from '../controllers/userController';
 import { authenticateToken } from '../middleware/auth';
+import { validate } from '../middleware/validate';
+import { idParam, paginationQuery, updateProfileSchema } from '../validation/schemas';
 
 const router = Router();
 
@@ -8,55 +10,38 @@ const router = Router();
  * @openapi
  * /users:
  *   get:
- *     summary: List users with pagination and skill/experience filters
+ *     summary: List users with pagination and filters
  *     tags: [Users]
- *     parameters:
- *       - in: query
- *         name: search
- *         schema: { type: string }
- *       - in: query
- *         name: skill
- *         schema: { type: string }
- *       - in: query
- *         name: experience
- *         schema: { type: string }
- *       - in: query
- *         name: page
- *         schema: { type: integer, default: 1 }
- *       - in: query
- *         name: limit
- *         schema: { type: integer, default: 20 }
- *     responses:
- *       200: { description: List of users }
  */
-router.get('/', getUsers);
+router.get('/', validate({ query: paginationQuery }), getUsers);
+
+/**
+ * @openapi
+ * /users/lookup:
+ *   get:
+ *     summary: Look up a user by email (authenticated, used for invitations)
+ *     tags: [Users]
+ *     security: [{ bearerAuth: [] }]
+ */
+router.get('/lookup', authenticateToken, lookupUserByEmail);
 
 /**
  * @openapi
  * /users/profile:
  *   put:
- *     summary: Update profile of authenticated user
+ *     summary: Update the authenticated user's profile
  *     tags: [Users]
  *     security: [{ bearerAuth: [] }]
- *     responses:
- *       200: { description: Profile updated successfully }
  */
-router.put('/profile', authenticateToken, updateProfile);
+router.put('/profile', authenticateToken, validate({ body: updateProfileSchema }), updateProfile);
 
 /**
  * @openapi
  * /users/{id}:
  *   get:
- *     summary: Get user details by ID
+ *     summary: Get a public user profile
  *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *     responses:
- *       200: { description: User details }
  */
-router.get('/:id', getUserById);
+router.get('/:id', validate({ params: idParam }), getUserById);
 
 export default router;

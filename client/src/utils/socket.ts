@@ -14,20 +14,16 @@ class SocketWrapper {
 
     const API_BASE_URL = import.meta.env.VITE_API_URL || window.location.origin;
 
-    console.log('Connecting Socket.IO client to:', API_BASE_URL);
-
     this.socket = io(API_BASE_URL, {
       auth: { token: this.token },
       transports: ['websocket', 'polling'],
     });
 
     this.socket.on('connect', () => {
-      console.log('Socket.IO connected successfully!');
       this.connected = true;
     });
 
     this.socket.on('disconnect', () => {
-      console.log('Socket.IO disconnected.');
       this.connected = false;
     });
   }

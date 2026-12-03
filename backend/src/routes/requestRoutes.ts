@@ -1,6 +1,9 @@
 import { Router } from 'express';
-import { createRequest, getUserRequests, respondToRequest } from '../controllers/requestController';
+import { createRequest, getUserRequests, getTeamRequests, respondToRequest } from '../controllers/requestController';
 import { authenticateToken } from '../middleware/auth';
+import { writeRateLimiter } from '../middleware/rateLimiter';
+import { validate } from '../middleware/validate';
+import { createRequestSchema, idParam, respondRequestSchema, teamIdOnlyParam } from '../validation/schemas';
 
 const router = Router();
 
@@ -8,25 +11,35 @@ const router = Router();
  * @openapi
  * /requests:
  *   get:
- *     summary: Get all join requests and invitations for current user
- *     tags: [Team Requests]
+ *     summary: List join requests and invitations for the current user
+ *     tags: [Requests]
  *     security: [{ bearerAuth: [] }]
  *   post:
  *     summary: Send a join request or invitation
- *     tags: [Team Requests]
+ *     tags: [Requests]
  *     security: [{ bearerAuth: [] }]
  */
 router.get('/', authenticateToken, getUserRequests);
-router.post('/', authenticateToken, createRequest);
+router.post('/', authenticateToken, writeRateLimiter, validate({ body: createRequestSchema }), createRequest);
+
+/**
+ * @openapi
+ * /requests/team/{teamId}:
+ *   get:
+ *     summary: List pending requests for a team (leader/admin)
+ *     tags: [Requests]
+ *     security: [{ bearerAuth: [] }]
+ */
+router.get('/team/:teamId', authenticateToken, validate({ params: teamIdOnlyParam }), getTeamRequests);
 
 /**
  * @openapi
  * /requests/{id}/respond:
  *   put:
- *     summary: Respond to a join request or invitation (accept / reject)
- *     tags: [Team Requests]
+ *     summary: Accept or reject a request (recipient only)
+ *     tags: [Requests]
  *     security: [{ bearerAuth: [] }]
  */
-router.put('/:id/respond', authenticateToken, respondToRequest);
+router.put('/:id/respond', authenticateToken, validate({ params: idParam, body: respondRequestSchema }), respondToRequest);
 
 export default router;

@@ -12,9 +12,17 @@
     "build:client": "npm run build --prefix client",
     "db:push": "npm run db:push --prefix backend",
     "db:generate": "npm run db:generate --prefix backend",
-    "db:seed": "npm run db:seed --prefix backend"
+    "db:seed": "npm run db:seed --prefix backend",
+    "migrate": "npm run migrate --prefix backend",
+    "test:backend": "npm test --prefix backend",
+    "test:client": "npm test --prefix client",
+    "test:e2e": "playwright test",
+    "test": "npm run test:backend && npm run test:client && npm run test:e2e"
   },
   "dependencies": {
     "concurrently": "^8.2.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
   }
 }

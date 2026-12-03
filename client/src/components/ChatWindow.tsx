@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Smile, Loader2 } from 'lucide-react';
+import { Send, Loader2 } from 'lucide-react';
 import { Message } from '../types';
 import { useAuthStore } from '../store/authStore';
 import { getSocket } from '../utils/socket';
 import { getAvatarUrlWithFallback } from '../utils/avatarUtils';
 import api from '../api';
+import { toast } from '../store/toastStore';
 
 interface ChatWindowProps {
   teamId: string;
@@ -35,7 +36,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
     const fetchChatHistory = async () => {
       setLoading(true);
       try {
-        const response = await api.get(`/messages/${teamId}`);
+        const response = await api.get(`/messages/team/${teamId}`);
         setMessages(response.data.data);
       } catch (error) {
         console.error('Failed to fetch chat logs:', error);
@@ -58,7 +59,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
 
     // Listeners
     socket.on('receive_message', (message: Message) => {
-      setMessages((prev) => [...prev, message]);
+      setMessages((prev) => (prev.some((m) => m._id === message._id) ? prev : [...prev, message]));
       setTimeout(scrollToBottom, 50);
     });
 
@@ -86,38 +87,40 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
     setInputText(e.target.value);
     if (!socket) return;
 
-    // Send typing event
-    socket.emit('user_typing', { teamId, isTyping: true });
+    socket.emit('user_typing', { teamId, isTyping: true, userName: user?.name });
 
-    // Clear existing timeout
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    // Set timeout to clear typing state after 2 seconds of inactivity
     typingTimeoutRef.current = setTimeout(() => {
-      socket.emit('user_typing', { teamId, isTyping: false });
+      socket.emit('user_typing', { teamId, isTyping: false, userName: user?.name });
     }, 2000);
   };
 
   // 3. Send message
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !socket) return;
+    const content = inputText.trim();
+    if (!content) return;
 
-    // Emit send event
-    socket.emit('send_message', {
-      teamId,
-      content: inputText.trim()
-    });
-
-    // Reset typing immediately on submit
-    socket.emit('user_typing', { teamId, isTyping: false });
+    setInputText('');
+    if (socket) {
+      socket.emit('user_typing', { teamId, isTyping: false, userName: user?.name });
+    }
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
 
-    setInputText('');
+    try {
+      const response = await api.post('/messages', { teamId, content });
+      const sent = response.data.data as Message;
+      setMessages((prev) => (prev.some((m) => m._id === sent._id) ? prev : [...prev, sent]));
+      setTimeout(scrollToBottom, 50);
+    } catch (error: any) {
+      setInputText(content);
+      toast(error.response?.data?.message || 'Failed to send message.', 'error');
+    }
   };
 
   const formatMessageTime = (dateStr: string) => {
@@ -178,7 +181,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
                   <div
                     className={`rounded-2xl px-4 py-2.5 text-xs ${
                       isMe
-                        ? 'bg-brown text-white rounded-tr-none'
+                        ? 'bg-primary text-ink rounded-tr-none'
                         : 'bg-cream text-brown border border-beige rounded-tl-none'
                     }`}
                   >
@@ -217,7 +220,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ teamId, teamName }) => {
         <button
           type="submit"
           disabled={!inputText.trim()}
-          className="p-2 bg-brown text-white rounded-xl hover:bg-primary-hover disabled:opacity-40 disabled:hover:bg-primary transition-all shrink-0 flex items-center justify-center border border-brown"
+          className="p-2 bg-primary text-ink rounded-xl hover:bg-primary-hover disabled:opacity-40 disabled:hover:bg-primary transition-all shrink-0 flex items-center justify-center border border-primary"
         >
           <Send size={14} />
         </button>

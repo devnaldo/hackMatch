@@ -47,8 +47,8 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-80px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 text-[#2C2C2B] font-sans">
-      <div className="max-w-md w-full bg-white border border-beige p-6 rounded-lg shadow-sm text-left">
+    <div className="min-h-[calc(100vh-80px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 text-brown font-sans">
+      <div className="max-w-md w-full bg-cream border border-beige p-6 rounded-lg shadow-sm text-left">
         
         {/* Logo and Headings */}
         <div className="text-center mb-6">
@@ -100,7 +100,7 @@ const LoginPage: React.FC = () => {
                     if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: undefined });
                   }}
                   placeholder="name@college.edu"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-white border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
+                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
                     fieldErrors.email
                       ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
                       : 'border-beige focus:ring-primary focus:border-primary'
@@ -130,7 +130,7 @@ const LoginPage: React.FC = () => {
                     if (fieldErrors.password) setFieldErrors({ ...fieldErrors, password: undefined });
                   }}
                   placeholder="••••••••"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-white border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
+                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
                     fieldErrors.password
                       ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
                       : 'border-beige focus:ring-primary focus:border-primary'
@@ -148,7 +148,7 @@ const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex justify-center items-center py-2 px-4 rounded text-xs font-bold text-white bg-primary hover:bg-primary-hover disabled:opacity-50 transition-colors shadow-sm focus:outline-none"
+              className="w-full flex justify-center items-center py-2 px-4 rounded text-xs font-bold text-ink bg-primary hover:bg-primary-hover disabled:opacity-50 transition-colors shadow-sm focus:outline-none"
             >
               {loading ? (
                 <>

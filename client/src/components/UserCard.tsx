@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, GraduationCap, Folder } from 'lucide-react';
+import { GraduationCap, Folder } from 'lucide-react';
 import { User } from '../types';
 import SkillBadge from './SkillBadge';
 import { getAvatarUrlWithFallback } from '../utils/avatarUtils';
@@ -75,7 +75,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, compatibilityScore }) => {
   const previousProjects = getPreviousProjects(user.skills, user.name);
 
   return (
-    <div className="bg-white rounded-lg border border-beige hover:border-primary transition-all p-4 flex flex-col justify-between h-full shadow-sm text-left">
+    <div className="bg-cream rounded-lg border border-beige hover:border-primary transition-all p-4 flex flex-col justify-between h-full shadow-sm text-left">
       <div>
         {/* Avatar, Compatibility Score and Availability Toggle indicator */}
         <div className="flex justify-between items-start mb-3">
@@ -86,7 +86,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, compatibilityScore }) => {
               className="w-11 h-11 rounded border border-beige object-cover"
             />
             <span className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border border-white ${
-              user.isAvailable ? 'bg-[#7C9579]' : 'bg-slate-300'
+              user.isAvailable ? 'bg-primary' : 'bg-slate-300'
             }`} title={user.isAvailable ? 'Available for team matching' : 'Unavailable'} />
           </div>
           {compatibilityScore !== undefined && (
@@ -101,7 +101,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, compatibilityScore }) => {
         
         {/* Derived Preferred Role & College Year */}
         <div className="mt-1 flex flex-wrap gap-1.5 items-center">
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[#60737C]/10 text-[#60737C]">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-secondary/10 text-secondary">
             {preferredRole}
           </span>
           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-beige/50 text-brown">
@@ -124,7 +124,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, compatibilityScore }) => {
           </p>
           <div className="space-y-1">
             {previousProjects.map((proj, idx) => (
-              <div key={idx} className="text-[10px] text-slate-600 bg-[#FAF8F5] border border-beige/50 px-2 py-0.5 rounded font-mono truncate">
+              <div key={idx} className="text-[10px] text-slate-400 bg-secondary-light border border-beige/50 px-2 py-0.5 rounded font-mono truncate">
                 {proj}
               </div>
             ))}
@@ -139,7 +139,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, compatibilityScore }) => {
                 <SkillBadge key={skill} skill={skill} />
               ))}
               {user.skills.length > 3 && (
-                <span className="text-[8px] text-slate-500 font-bold px-1 py-0.5 bg-[#FAF8F5] border border-beige rounded">
+                <span className="text-[8px] text-slate-500 font-bold px-1 py-0.5 bg-secondary-light border border-beige rounded">
                   +{user.skills.length - 3}
                 </span>
               )}
@@ -152,7 +152,7 @@ const UserCard: React.FC<UserCardProps> = ({ user, compatibilityScore }) => {
       <div className="border-t border-beige pt-3 mt-auto">
         <Link
           to={`/profile/${user._id}`}
-          className="block text-center w-full py-1.5 text-[10px] font-bold bg-white text-brown hover:bg-[#FAF8F5] border border-beige rounded transition-all"
+          className="block text-center w-full py-1.5 text-[10px] font-bold bg-cream text-brown hover:bg-secondary-light border border-beige rounded transition-all"
         >
           View Profile Details
         </Link>

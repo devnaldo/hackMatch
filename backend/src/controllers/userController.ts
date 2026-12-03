@@ -5,31 +5,39 @@ import { AuthRequest } from '../middleware/auth';
 
 export async function getUsers(req: Request, res: Response) {
   try {
-    const { search, skill, experience, available, page = '1', limit = '20' } = req.query;
+    const { search, skill, experience, available, page, limit } = req.query as unknown as {
+      search?: string;
+      skill?: string;
+      experience?: string;
+      available?: string;
+      page: number;
+      limit: number;
+    };
 
-    const pageNum = parseInt(page as string, 10) || 1;
-    const limitNum = parseInt(limit as string, 10) || 20;
+    const pageNum = page;
+    const limitNum = limit;
     const skip = (pageNum - 1) * limitNum;
 
-    const where: any = {
-      isBanned: false,
-    };
+    const where: any = { isBanned: false };
 
     if (available === 'true') {
       where.isAvailable = true;
     }
 
     if (experience) {
-      where.experience = experience as string;
+      where.experience = experience;
+    }
+
+    if (skill) {
+      where.skills = { contains: skill, mode: 'insensitive' };
     }
 
     if (search) {
-      const q = search as string;
       where.OR = [
-        { name: { contains: q, mode: 'insensitive' } },
-        { college: { contains: q, mode: 'insensitive' } },
-        { branch: { contains: q, mode: 'insensitive' } },
-        { bio: { contains: q, mode: 'insensitive' } },
+        { name: { contains: search, mode: 'insensitive' } },
+        { college: { contains: search, mode: 'insensitive' } },
+        { branch: { contains: search, mode: 'insensitive' } },
+        { bio: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -48,19 +56,10 @@ export async function getUsers(req: Request, res: Response) {
       prisma.user.count({ where }),
     ]);
 
-    let formattedUsers = users.map(formatUser);
-
-    if (skill) {
-      const targetSkill = (skill as string).toLowerCase();
-      formattedUsers = formattedUsers.filter((u) =>
-        u?.skills.some((s: string) => s.toLowerCase().includes(targetSkill))
-      );
-    }
-
     return res.status(200).json({
       success: true,
       data: {
-        users: formattedUsers,
+        users: users.map((user) => formatUser(user)),
         pagination: {
           total,
           page: pageNum,
@@ -71,11 +70,33 @@ export async function getUsers(req: Request, res: Response) {
       message: 'Users retrieved successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to fetch users.',
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch users.' });
+  }
+}
+
+export async function lookupUserByEmail(req: AuthRequest, res: Response) {
+  try {
+    const { email } = req.query as { email?: string };
+    if (!email) {
+      return res.status(400).json({ success: false, data: null, message: 'An email address is required.' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: email.trim().toLowerCase() },
+      select: { id: true, name: true, college: true, profilePicture: true },
     });
+
+    if (!user) {
+      return res.status(404).json({ success: false, data: null, message: 'No user found with this email address.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: { _id: user.id, id: user.id, name: user.name, college: user.college, profilePicture: user.profilePicture },
+      message: 'User found.',
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to look up user.' });
   }
 }
 
@@ -102,11 +123,7 @@ export async function getUserById(req: Request, res: Response) {
       message: 'User details retrieved.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to fetch user.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch user.' });
   }
 }
 
@@ -144,14 +161,10 @@ export async function updateProfile(req: AuthRequest, res: Response) {
 
     return res.status(200).json({
       success: true,
-      data: formatUser(updatedUser),
+      data: formatUser(updatedUser, true),
       message: 'Profile updated successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to update profile.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to update profile.' });
   }
 }

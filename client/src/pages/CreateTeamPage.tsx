@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { Users, FolderPlus, Award, AlertCircle, Loader2 } from 'lucide-react';
+import { FolderPlus, AlertCircle, Loader2 } from 'lucide-react';
 import api from '../api';
 import { Hackathon } from '../types';
 import SkillSelector from '../components/SkillSelector';
@@ -115,8 +115,9 @@ const CreateTeamPage: React.FC = () => {
           {/* Team Name & Size limit */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Team Name</label>
+              <label htmlFor="teamName" className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Team Name</label>
               <input
+                id="teamName"
                 type="text"
                 value={teamName}
                 onChange={(e) => {
@@ -127,14 +128,14 @@ const CreateTeamPage: React.FC = () => {
                 className={`block w-full px-3 py-2 bg-cream border rounded-xl text-xs focus:outline-none focus:ring-1 transition-colors ${
                   errors.teamName
                     ? 'border-dusty-rose focus:ring-dusty-rose focus:border-dusty-rose'
-                    : 'border-beige focus:ring-brown focus:border-brown'
+                    : 'border-beige focus:ring-brown focus:border-primary'
                 }`}
               />
               {errors.teamName && <p className="text-xs text-terracotta mt-1">{errors.teamName}</p>}
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Max Size</label>
+              <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Max Size</label>
               <input
                 type="number"
                 min={2}
@@ -149,8 +150,9 @@ const CreateTeamPage: React.FC = () => {
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Team Description</label>
+            <label htmlFor="teamDescription" className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Team Description</label>
             <textarea
+              id="teamDescription"
               value={description}
               onChange={(e) => {
                 setDescription(e.target.value);
@@ -162,7 +164,7 @@ const CreateTeamPage: React.FC = () => {
               className={`block w-full px-3 py-2 bg-cream border rounded-xl text-xs focus:outline-none focus:ring-1 transition-colors ${
                 errors.description
                   ? 'border-dusty-rose focus:ring-dusty-rose focus:border-dusty-rose'
-                  : 'border-beige focus:ring-brown focus:border-brown'
+                  : 'border-beige focus:ring-brown focus:border-primary'
               }`}
             />
             <div className="flex justify-between mt-1">
@@ -177,7 +179,7 @@ const CreateTeamPage: React.FC = () => {
 
           {/* Target Hackathon selection */}
           <div>
-            <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+            <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">
               Target Hackathon (Optional)
             </label>
             <select
@@ -196,7 +198,7 @@ const CreateTeamPage: React.FC = () => {
 
           {/* Project Brief */}
           <div>
-            <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Project Idea (Optional)</label>
+            <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Project Idea (Optional)</label>
             <textarea
               value={projectIdea}
               onChange={(e) => setProjectIdea(e.target.value)}
@@ -208,7 +210,7 @@ const CreateTeamPage: React.FC = () => {
 
           {/* Tags */}
           <div>
-            <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">
+            <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">
               Tech Tags (Comma separated)
             </label>
             <input
@@ -241,7 +243,7 @@ const CreateTeamPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2 bg-brown text-white text-xs rounded-xl hover:bg-primary-hover font-bold transition-colors flex items-center shadow-sm"
+            className="px-5 py-2 bg-primary text-ink text-xs rounded-xl hover:bg-primary-hover font-bold transition-colors flex items-center shadow-sm"
           >
             {loading ? (
               <>

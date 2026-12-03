@@ -68,8 +68,8 @@ const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-80px)] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8 text-[#2C2C2B] font-sans">
-      <div className="max-w-md w-full bg-white border border-beige p-6 rounded-lg shadow-sm text-left">
+    <div className="min-h-[calc(100vh-80px)] flex items-center justify-center py-8 px-4 sm:px-6 lg:px-8 text-brown font-sans">
+      <div className="max-w-md w-full bg-cream border border-beige p-6 rounded-lg shadow-sm text-left">
         
         {/* Headings */}
         <div className="text-center mb-6">
@@ -112,7 +112,7 @@ const RegisterPage: React.FC = () => {
                     if (fieldErrors.name) setFieldErrors({ ...fieldErrors, name: '' });
                   }}
                   placeholder="Amit Sharma"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-white border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
+                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
                     fieldErrors.name
                       ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
                       : 'border-beige focus:ring-primary focus:border-primary'
@@ -142,7 +142,7 @@ const RegisterPage: React.FC = () => {
                     if (fieldErrors.email) setFieldErrors({ ...fieldErrors, email: '' });
                   }}
                   placeholder="amit@college.edu"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-white border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
+                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
                     fieldErrors.email
                       ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
                       : 'border-beige focus:ring-primary focus:border-primary'
@@ -172,7 +172,7 @@ const RegisterPage: React.FC = () => {
                     if (fieldErrors.password) setFieldErrors({ ...fieldErrors, password: '' });
                   }}
                   placeholder="Min 8 chars, 1 number"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-white border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
+                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
                     fieldErrors.password
                       ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
                       : 'border-beige focus:ring-primary focus:border-primary'
@@ -202,7 +202,7 @@ const RegisterPage: React.FC = () => {
                     if (fieldErrors.college) setFieldErrors({ ...fieldErrors, college: '' });
                   }}
                   placeholder="e.g. IIT Delhi"
-                  className={`block w-full pl-9 pr-3 py-1.5 bg-white border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
+                  className={`block w-full pl-9 pr-3 py-1.5 bg-cream border rounded text-xs focus:outline-none focus:ring-1 transition-colors ${
                     fieldErrors.college
                       ? 'border-rose-300 focus:ring-rose-450 focus:border-rose-450'
                       : 'border-beige focus:ring-primary focus:border-primary'
@@ -229,7 +229,7 @@ const RegisterPage: React.FC = () => {
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
                   placeholder="e.g. Computer Science"
-                  className="block w-full pl-9 pr-3 py-1.5 bg-white border border-beige rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="block w-full pl-9 pr-3 py-1.5 bg-cream border border-beige rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
@@ -239,7 +239,7 @@ const RegisterPage: React.FC = () => {
               <label className="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                 Hackathon Experience Level
               </label>
-              <div className="grid grid-cols-3 gap-2 bg-[#FAF8F5] border border-beige p-0.5 rounded">
+              <div className="grid grid-cols-3 gap-2 bg-secondary-light border border-beige p-0.5 rounded">
                 {(['beginner', 'intermediate', 'advanced'] as const).map((level) => (
                   <button
                     key={level}
@@ -247,8 +247,8 @@ const RegisterPage: React.FC = () => {
                     onClick={() => setExperience(level)}
                     className={`py-1 rounded text-[10px] font-bold capitalize transition-all ${
                       experience === level
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'text-[#5A5A57] hover:text-[#2C2C2B]'
+                        ? 'bg-primary text-ink shadow-sm'
+                        : 'text-slate-400 hover:text-brown'
                     }`}
                   >
                     {level}
@@ -261,7 +261,7 @@ const RegisterPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center items-center py-2 px-4 rounded text-xs font-bold text-white bg-primary hover:bg-primary-hover disabled:opacity-50 transition-colors shadow-sm focus:outline-none mt-6"
+            className="w-full flex justify-center items-center py-2 px-4 rounded text-xs font-bold text-ink bg-primary hover:bg-primary-hover disabled:opacity-50 transition-colors shadow-sm focus:outline-none mt-6"
           >
             {loading ? (
               <>

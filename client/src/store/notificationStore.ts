@@ -12,7 +12,7 @@ interface NotificationState {
   addNotification: (notification: Notification) => void;
 }
 
-export const useNotificationStore = create<NotificationState>((set, get) => ({
+export const useNotificationStore = create<NotificationState>((set) => ({
   notifications: [],
   unreadCount: 0,
   loading: false,
@@ -29,7 +29,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         unreadCount,
         loading: false
       });
-    } catch (error) {
+    } catch {
       set({ loading: false });
     }
   },

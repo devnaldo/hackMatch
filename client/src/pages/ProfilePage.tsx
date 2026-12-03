@@ -3,9 +3,8 @@ import { useAuthStore } from '../store/authStore';
 import SkillSelector from '../components/SkillSelector';
 import { getAvatarUrlWithFallback } from '../utils/avatarUtils';
 import { 
-  User as UserIcon, 
-  Mail, 
-  School, 
+  User as UserIcon,
+  School,
   BookOpen, 
   Globe, 
   Check, 
@@ -133,7 +132,7 @@ const ProfilePage: React.FC = () => {
 
     setPwdLoading(true);
     try {
-      const response = await api.put('/auth/change-password', { oldPassword, newPassword });
+      const response = await api.put('/auth/password', { currentPassword: oldPassword, newPassword });
       setPasswordMsg({ text: response.data.message, isError: false });
       setOldPassword('');
       setNewPassword('');
@@ -184,7 +183,7 @@ const ProfilePage: React.FC = () => {
               {/* Name & Availability */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Full Name</label>
+                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Full Name</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                       <UserIcon size={14} />
@@ -200,11 +199,11 @@ const ProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Availability Status</label>
+                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Availability Status</label>
                   <button
                     type="button"
                     onClick={() => setIsAvailable(!isAvailable)}
-                    className="flex items-center justify-between w-full px-4 py-1.5 border border-beige bg-cream hover:bg-beige/40 rounded-xl text-xs font-semibold text-slate-700 transition-colors"
+                    className="flex items-center justify-between w-full px-4 py-1.5 border border-beige bg-cream hover:bg-beige/40 rounded-xl text-xs font-semibold text-slate-300 transition-colors"
                   >
                     <span>{isAvailable ? 'Looking for teammates' : 'Already in a team'}</span>
                     {isAvailable ? (
@@ -218,7 +217,7 @@ const ProfilePage: React.FC = () => {
 
               {/* Bio */}
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Bio</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Bio</label>
                 <textarea
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
@@ -235,7 +234,7 @@ const ProfilePage: React.FC = () => {
               {/* College & Branch */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">College</label>
+                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">College</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                       <School size={14} />
@@ -251,7 +250,7 @@ const ProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1.5">Branch / Domain</label>
+                  <label className="block text-xs font-bold text-slate-400 uppercase mb-1.5">Branch / Domain</label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                       <BookOpen size={14} />
@@ -268,7 +267,7 @@ const ProfilePage: React.FC = () => {
 
               {/* Experience */}
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Hackathon Experience</label>
+                <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Hackathon Experience</label>
                 <div className="grid grid-cols-3 gap-2 bg-beige/40 p-1 rounded-xl">
                   {(['beginner', 'intermediate', 'advanced'] as const).map((level) => (
                     <button
@@ -277,8 +276,8 @@ const ProfilePage: React.FC = () => {
                       onClick={() => setExperience(level)}
                       className={`py-1.5 rounded-lg text-xs font-bold capitalize transition-all ${
                         experience === level
-                          ? 'bg-brown text-white shadow-sm'
-                          : 'text-slate-500 hover:text-slate-700'
+                          ? 'bg-primary text-ink shadow-sm'
+                          : 'text-slate-500 hover:text-slate-300'
                       }`}
                     >
                       {level}
@@ -357,7 +356,7 @@ const ProfilePage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-2 bg-brown text-white text-xs rounded-xl hover:bg-primary-hover disabled:opacity-50 font-bold transition-colors flex items-center shadow-sm"
+                className="px-5 py-2 bg-primary text-ink text-xs rounded-xl hover:bg-primary-hover disabled:opacity-50 font-bold transition-colors flex items-center shadow-sm"
               >
                 {loading ? (
                   <>
@@ -425,7 +424,7 @@ const ProfilePage: React.FC = () => {
             )}
 
             <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">Current Password</label>
+              <label className="text-xs font-bold text-slate-400 block mb-1">Current Password</label>
               <input
                 type="password"
                 value={oldPassword}
@@ -436,7 +435,7 @@ const ProfilePage: React.FC = () => {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">New Password</label>
+              <label className="text-xs font-bold text-slate-400 block mb-1">New Password</label>
               <input
                 type="password"
                 value={newPassword}
@@ -449,7 +448,7 @@ const ProfilePage: React.FC = () => {
             <button
               type="submit"
               disabled={pwdLoading}
-              className="w-full py-2 bg-brown hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center justify-center"
+              className="w-full py-2 bg-primary hover:bg-primary-hover text-ink text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center justify-center"
             >
               {pwdLoading ? (
                 <>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Award, Search, Filter, Loader2, RefreshCw } from 'lucide-react';
+import { Award, Loader2, RefreshCw } from 'lucide-react';
 import api from '../api';
 import { Hackathon } from '../types';
 import HackathonCard from '../components/HackathonCard';
@@ -23,7 +23,7 @@ const HackathonsPage: React.FC = () => {
       try {
         const queryParams = new URLSearchParams();
         if (selectedMode) queryParams.append('mode', selectedMode);
-        if (selectedTag) queryParams.append('tags', selectedTag);
+        if (selectedTag) queryParams.append('tag', selectedTag);
         if (upcomingOnly) queryParams.append('upcoming', 'true');
 
         const response = await api.get(`/hackathons?${queryParams.toString()}`);
@@ -66,7 +66,7 @@ const HackathonsPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-4">
           {/* Mode select */}
           <div className="text-left">
-            <label className="text-[10px] uppercase font-bold text-slate-600 block mb-1">Mode</label>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Mode</label>
             <select
               value={selectedMode}
               onChange={(e) => setSelectedMode(e.target.value)}
@@ -81,7 +81,7 @@ const HackathonsPage: React.FC = () => {
 
           {/* Tags selection */}
           <div className="text-left">
-            <label className="text-[10px] uppercase font-bold text-slate-600 block mb-1">Domain Tag</label>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Domain Tag</label>
             <select
               value={selectedTag}
               onChange={(e) => setSelectedTag(e.target.value)}
@@ -103,7 +103,7 @@ const HackathonsPage: React.FC = () => {
               onChange={(e) => setUpcomingOnly(e.target.checked)}
               className="w-4 h-4 rounded text-brown focus:ring-brown border-beige bg-cream"
             />
-            <label htmlFor="upcoming" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="upcoming" className="text-xs font-semibold text-slate-400">
               Upcoming Events Only
             </label>
           </div>
@@ -133,7 +133,7 @@ const HackathonsPage: React.FC = () => {
           </p>
           <button
             onClick={handleResetFilters}
-            className="mt-6 px-4 py-2 bg-brown hover:bg-primary-hover text-white rounded-xl text-xs font-bold shadow-sm"
+            className="mt-6 px-4 py-2 bg-primary hover:bg-primary-hover text-ink rounded-xl text-xs font-bold shadow-sm"
           >
             Clear Filters
           </button>

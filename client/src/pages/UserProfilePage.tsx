@@ -4,10 +4,8 @@ import { useAuthStore } from '../store/authStore';
 import { getAvatarUrlWithFallback } from '../utils/avatarUtils';
 import { 
   School, 
-  BookOpen, 
-  Github, 
-  Linkedin, 
-  Globe, 
+  BookOpen,
+  Globe,
   Award,
   ChevronLeft,
   Loader2,
@@ -31,6 +29,7 @@ const LinkedinIcon: React.FC<{ size?: number; className?: string }> = ({ size = 
 );
 import api from '../api';
 import { User } from '../types';
+import { calculateCompatibility } from '../utils/matching';
 import SkillBadge from '../components/SkillBadge';
 import CompatibilityBadge from '../components/CompatibilityBadge';
 
@@ -52,10 +51,9 @@ const UserProfilePage: React.FC = () => {
         const response = await api.get(`/users/${id}`);
         setProfileUser(response.data.data);
 
-        // 2. Fetch compatibility score if logged in and profile belongs to someone else
+        // 2. Compute compatibility client-side when viewing another member
         if (isAuthenticated && currentUser && currentUser._id !== id) {
-          const scoreResponse = await api.get(`/users/${currentUser._id}/compatibility/${id}`);
-          setCompatibilityScore(scoreResponse.data.data.score);
+          setCompatibilityScore(calculateCompatibility(currentUser, response.data.data));
         }
       } catch (err: any) {
         setError(err.response?.data?.message || 'Failed to retrieve profile.');
@@ -87,7 +85,7 @@ const UserProfilePage: React.FC = () => {
           </p>
           <Link
             to="/dashboard"
-            className="px-5 py-2.5 bg-brown hover:bg-primary-hover text-white rounded-xl text-xs font-bold shadow-sm"
+            className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-ink rounded-xl text-xs font-bold shadow-sm"
           >
             Go to Dashboard
           </Link>
@@ -113,7 +111,7 @@ const UserProfilePage: React.FC = () => {
         <div className="space-y-6">
           <div className="bg-cream/40 border border-beige rounded-2xl p-6 shadow-sm text-center relative overflow-hidden">
             {/* Background decoration */}
-            <div className="absolute top-0 inset-x-0 h-1.5 bg-brown" />
+            <div className="absolute top-0 inset-x-0 h-1.5 bg-primary" />
 
             <img
               src={getAvatarUrlWithFallback(profileUser.profilePicture, profileUser.name)}
@@ -153,7 +151,7 @@ const UserProfilePage: React.FC = () => {
                   href={profileUser.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-slate-600 hover:text-brown transition-colors text-xs font-semibold group"
+                  className="flex items-center gap-2.5 text-slate-400 hover:text-brown transition-colors text-xs font-semibold group"
                 >
                   <GithubIcon size={16} className="text-slate-400 group-hover:text-brown" />
                   <span className="truncate">GitHub Profile</span>
@@ -170,7 +168,7 @@ const UserProfilePage: React.FC = () => {
                   href={profileUser.linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-slate-600 hover:text-brown transition-colors text-xs font-semibold group"
+                  className="flex items-center gap-2.5 text-slate-400 hover:text-brown transition-colors text-xs font-semibold group"
                 >
                   <LinkedinIcon size={16} className="text-slate-400 group-hover:text-brown" />
                   <span className="truncate">LinkedIn Profile</span>
@@ -187,7 +185,7 @@ const UserProfilePage: React.FC = () => {
                   href={profileUser.portfolioUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2.5 text-slate-600 hover:text-brown transition-colors text-xs font-semibold group"
+                  className="flex items-center gap-2.5 text-slate-400 hover:text-brown transition-colors text-xs font-semibold group"
                 >
                   <Globe size={16} className="text-slate-400 group-hover:text-brown" />
                   <span className="truncate">Portfolio Website</span>
@@ -231,7 +229,7 @@ const UserProfilePage: React.FC = () => {
             {profileUser.bio && (
               <div>
                 <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider pb-1.5 border-b border-beige">About Me</h3>
-                <p className="text-slate-600 text-xs leading-relaxed mt-2.5 font-medium italic">
+                <p className="text-slate-400 text-xs leading-relaxed mt-2.5 font-medium italic">
                   "{profileUser.bio}"
                 </p>
               </div>

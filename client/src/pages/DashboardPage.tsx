@@ -8,15 +8,12 @@ import {
   Lightbulb, 
   Bell, 
   UserPlus, 
-  FolderPlus, 
-  Search, 
+  FolderPlus,
   ArrowRight,
   Loader2,
   CheckCircle,
   Circle,
-  Activity,
-  Check,
-  X
+  Activity
 } from 'lucide-react';
 import api from '../api';
 import { User, Hackathon, Team, TeamRequest, ProjectIdea } from '../types';
@@ -25,7 +22,7 @@ import HackathonCard from '../components/HackathonCard';
 
 const DashboardPage: React.FC = () => {
   const { user, updateProfile, fetchCurrentUser } = useAuthStore();
-  const { unreadCount } = useNotificationStore();
+  const { notifications } = useNotificationStore();
   
   const [teammates, setTeammates] = useState<{ user: User; score: number }[]>([]);
   const [hackathons, setHackathons] = useState<Hackathon[]>([]);
@@ -39,20 +36,18 @@ const DashboardPage: React.FC = () => {
   // Fetch dashboard data
   const fetchDashboardData = async () => {
     try {
-      // Fetch suggested teammates
-      const teammatesRes = await api.get('/match/teammates');
-      setTeammates(teammatesRes.data.data.slice(0, 3)); 
+      const [teammatesRes, hackathonsRes, ideasRes, requestsRes] = await Promise.all([
+        api.get('/matches/teammates'),
+        api.get('/hackathons?upcoming=true'),
+        api.get('/ideas'),
+        api.get('/requests'),
+      ]);
 
-      // Fetch upcoming hackathons
-      const hackathonsRes = await api.get('/hackathons?upcoming=true');
-      setHackathons(hackathonsRes.data.data.slice(0, 2)); 
-
-      // Fetch suggested project ideas
-      const ideasRes = await api.get('/ideas');
+      setTeammates(
+        teammatesRes.data.data.slice(0, 3).map((match: any) => ({ user: match.user, score: match.compatibilityScore }))
+      );
+      setHackathons(hackathonsRes.data.data.slice(0, 2));
       setIdeas(ideasRes.data.data.slice(0, 3));
-
-      // Fetch user's team requests
-      const requestsRes = await api.get('/requests/my-requests');
       setRequests(requestsRes.data.data);
 
       // Fetch active team details
@@ -99,7 +94,7 @@ const DashboardPage: React.FC = () => {
   const handleRequestAction = async (requestId: string, action: 'accept' | 'reject') => {
     setActionLoadingId(requestId);
     try {
-      await api.put(`/requests/${requestId}/${action}`);
+      await api.put(`/requests/${requestId}/respond`, { action });
       // Refresh Dashboard data after action
       await fetchDashboardData();
       await fetchCurrentUser();
@@ -131,14 +126,6 @@ const DashboardPage: React.FC = () => {
   const completedChecklistCount = checklistItems.filter(item => item.done).length;
   const checklistPercentage = Math.round((completedChecklistCount / checklistItems.length) * 100);
 
-  // Mock Activity feed timeline
-  const mockActivities = [
-    { text: "Amit Sharma upvoted 'Hostel Grievance Tracker' concept", time: "2 hours ago" },
-    { text: "Green Energy Club updated Rules for Energy Buildathon", time: "5 hours ago" },
-    { text: "Siddharth accepted invitation to join 'Alpha Code' team", time: "1 day ago" },
-    { text: "Smart Campus Hackathon registration portal opened", time: "2 days ago" }
-  ];
-
   // Incoming pending invitations for this user
   const incomingPendingInvitations = requests.filter(
     req => req.status === 'pending' && req.receiverId._id === user?._id
@@ -163,7 +150,7 @@ const DashboardPage: React.FC = () => {
           <span className={`w-2.5 h-2.5 rounded-full ${user?.isAvailable ? 'bg-primary' : 'bg-slate-300'}`} />
           <div className="text-left">
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">COLLABORATION PORTAL</p>
-            <p className="text-xs font-semibold text-slate-700">
+            <p className="text-xs font-semibold text-slate-300">
               {user?.isAvailable ? 'Looking for Teammates' : 'Status: Unavailable'}
             </p>
           </div>
@@ -209,9 +196,9 @@ const DashboardPage: React.FC = () => {
                   {item.done ? (
                     <CheckCircle size={14} className="text-primary shrink-0" />
                   ) : (
-                    <Circle size={14} className="text-slate-350 shrink-0" />
+                    <Circle size={14} className="text-slate-500 shrink-0" />
                   )}
-                  <span className={item.done ? 'line-through text-slate-405' : ''}>
+                  <span className={item.done ? 'line-through text-slate-500' : ''}>
                     {item.label}
                   </span>
                 </li>
@@ -234,21 +221,21 @@ const DashboardPage: React.FC = () => {
             <div className="space-y-2">
               <Link
                 to="/teams/create"
-                className="flex items-center justify-between p-2 text-xs text-slate-700 bg-secondary-light border border-beige rounded hover:border-primary transition-all"
+                className="flex items-center justify-between p-2 text-xs text-slate-300 bg-secondary-light border border-beige rounded hover:border-primary transition-all"
               >
                 <span className="flex items-center gap-2"><FolderPlus size={14} /> Create a Team</span>
                 <ArrowRight size={12} />
               </Link>
               <Link
                 to="/match"
-                className="flex items-center justify-between p-2 text-xs text-slate-700 bg-secondary-light border border-beige rounded hover:border-primary transition-all"
+                className="flex items-center justify-between p-2 text-xs text-slate-300 bg-secondary-light border border-beige rounded hover:border-primary transition-all"
               >
                 <span className="flex items-center gap-2"><UserPlus size={14} /> Teammate Finder</span>
                 <ArrowRight size={12} />
               </Link>
               <Link
                 to="/ideas"
-                className="flex items-center justify-between p-2 text-xs text-slate-700 bg-secondary-light border border-beige rounded hover:border-primary transition-all"
+                className="flex items-center justify-between p-2 text-xs text-slate-300 bg-secondary-light border border-beige rounded hover:border-primary transition-all"
               >
                 <span className="flex items-center gap-2"><Lightbulb size={14} /> Share Project Idea</span>
                 <ArrowRight size={12} />
@@ -374,7 +361,7 @@ const DashboardPage: React.FC = () => {
                 {incomingPendingInvitations.map((req) => (
                   <div key={req._id} className="border border-beige rounded p-3 bg-secondary-light text-left">
                     <div className="flex justify-between items-start gap-1">
-                      <span className="text-[10px] font-bold text-slate-700">
+                      <span className="text-[10px] font-bold text-slate-300">
                         {req.type === 'join_request' 
                           ? `${req.senderId?.name} requested to join`
                           : `${req.senderId?.name} invited you to join`
@@ -394,14 +381,14 @@ const DashboardPage: React.FC = () => {
                       <button
                         onClick={() => handleRequestAction(req._id, 'reject')}
                         disabled={actionLoadingId === req._id}
-                        className="px-2 py-1 bg-cream border border-beige hover:bg-rose-50 text-slate-700 font-bold rounded"
+                        className="px-2 py-1 bg-cream border border-beige hover:bg-rose-50 text-slate-300 font-bold rounded"
                       >
                         Decline
                       </button>
                       <button
                         onClick={() => handleRequestAction(req._id, 'accept')}
                         disabled={actionLoadingId === req._id}
-                        className="px-3 py-1 bg-primary text-white hover:bg-primary-hover font-bold rounded"
+                        className="px-3 py-1 bg-primary text-ink hover:bg-primary-hover font-bold rounded"
                       >
                         Accept
                       </button>
@@ -444,21 +431,21 @@ const DashboardPage: React.FC = () => {
               <Activity size={14} /> Workspace Activity
             </h3>
             
-            <div className="relative pl-4 border-l border-beige space-y-4 text-left">
-              {mockActivities.map((act, idx) => (
-                <div key={idx} className="relative">
-                  {/* Timeline dot */}
-                  <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-primary border border-cream" />
-                  
-                  <p className="text-[11px] text-brown leading-relaxed">
-                    {act.text}
-                  </p>
-                  <span className="text-[9px] text-slate-400 block font-semibold mt-0.5">
-                    {act.time}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {notifications.length === 0 ? (
+              <p className="text-[11px] italic text-slate-400">No recent activity yet.</p>
+            ) : (
+              <div className="relative pl-4 border-l border-beige space-y-4 text-left">
+                {notifications.slice(0, 4).map((notification) => (
+                  <div key={notification._id} className="relative">
+                    <span className="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-primary border border-cream" />
+                    <p className="text-[11px] text-brown leading-relaxed">{notification.text}</p>
+                    <span className="text-[9px] text-slate-400 block font-semibold mt-0.5">
+                      {new Date(notification.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
         </div>

@@ -15,7 +15,7 @@ model User {
   college               String
   branch                String?
   bio                   String?
-  profilePicture        String                 @default("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=200")
+  profilePicture        String                 @default("https://api.dicebear.com/7.x/initials/svg?seed=HackMatch")
   skills                String                 @default("[]") // JSON string of string[]
   experience            String                 @default("beginner") // beginner, intermediate, advanced
   githubUrl             String?
@@ -36,6 +36,9 @@ model User {
   notifications         Notification[]
   projectIdeas          ProjectIdea[]
   badges                Badge[]
+
+  @@index([isAvailable])
+  @@index([role])
 }
 
 model Hackathon {
@@ -59,6 +62,10 @@ model Hackathon {
 
   teams                Team[]
   participants         HackathonParticipant[]
+
+  @@index([date])
+  @@index([isActive])
+  @@index([mode])
 }
 
 model Team {
@@ -80,6 +87,10 @@ model Team {
   members        TeamMember[]
   requests       TeamRequest[]
   messages       Message[]
+
+  @@index([hackathonId])
+  @@index([status])
+  @@index([leaderId])
 }
 
 model TeamMember {
@@ -92,6 +103,7 @@ model TeamMember {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, userId])
+  @@index([userId])
 }
 
 model HackathonParticipant {
@@ -104,6 +116,7 @@ model HackathonParticipant {
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([hackathonId, userId])
+  @@index([userId])
 }
 
 model TeamRequest {
@@ -120,6 +133,10 @@ model TeamRequest {
   sender     User     @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
   receiver   User     @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
   team       Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([receiverId, status])
+  @@index([senderId])
+  @@index([teamId, status])
 }
 
 model Message {
@@ -132,6 +149,8 @@ model Message {
 
   team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
   sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, createdAt])
 }
 
 model Notification {
@@ -143,6 +162,9 @@ model Notification {
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, isRead])
 }
 
 model ProjectIdea {
@@ -156,6 +178,9 @@ model ProjectIdea {
   createdAt    DateTime @default(now())
 
   submittedBy  User     @relation(fields: [submittedById], references: [id], onDelete: Cascade)
+
+  @@index([submittedById])
+  @@index([domain])
 }
 
 model Badge {
@@ -166,4 +191,6 @@ model Badge {
   earnedAt DateTime @default(now())
 
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

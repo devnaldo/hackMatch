@@ -28,7 +28,7 @@ const HackathonDetailPage: React.FC = () => {
 
         // Fetch teams registered for this hackathon
         const teamsRes = await api.get(`/teams?hackathonId=${id}`);
-        setTeams(teamsRes.data.data);
+        setTeams(teamsRes.data.data.teams);
       } catch (error) {
         console.error('Failed to load hackathon details:', error);
       } finally {
@@ -47,7 +47,7 @@ const HackathonDetailPage: React.FC = () => {
 
     setInterestLoading(true);
     try {
-      await api.post(`/hackathons/${hackathon._id}/interested`);
+      await api.post(`/hackathons/${hackathon._id}/register`);
       await fetchCurrentUser(); // refresh user store
     } catch (error) {
       console.error('Failed to toggle interest:', error);
@@ -72,7 +72,7 @@ const HackathonDetailPage: React.FC = () => {
       <div className="max-w-4xl mx-auto px-4 py-12 text-center">
         <div className="bg-cream/40 rounded-2xl p-8 border border-beige max-w-md mx-auto shadow-sm">
           <p className="text-slate-500 text-xs font-semibold mb-6">Hackathon event not found.</p>
-          <Link to="/hackathons" className="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-bold shadow-sm">
+          <Link to="/hackathons" className="px-4 py-2 bg-primary hover:bg-primary-hover text-ink rounded-xl text-xs font-bold shadow-sm">
             Back to Hackathons
           </Link>
         </div>
@@ -111,7 +111,7 @@ const HackathonDetailPage: React.FC = () => {
                 ? 'bg-cream text-brown border-beige' 
                 : hackathon.mode === 'offline'
                   ? 'bg-primary/10 text-primary border-primary/20'
-                  : 'bg-beige/50 text-slate-700 border-beige'
+                  : 'bg-beige/50 text-slate-300 border-beige'
             }`}>
               {hackathon.mode}
             </span>
@@ -125,7 +125,7 @@ const HackathonDetailPage: React.FC = () => {
               <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider pb-1 border-b border-beige mb-3">
                 Event Description
               </h3>
-              <p className="text-slate-600 text-xs leading-relaxed whitespace-pre-wrap font-medium">
+              <p className="text-slate-400 text-xs leading-relaxed whitespace-pre-wrap font-medium">
                 {hackathon.description}
               </p>
             </div>
@@ -135,7 +135,7 @@ const HackathonDetailPage: React.FC = () => {
                 <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider pb-1 border-b border-beige mb-3">
                   Rules & Guidelines
                 </h3>
-                <p className="text-slate-600 text-xs leading-relaxed whitespace-pre-wrap font-medium bg-cream border border-beige p-4 rounded-xl">
+                <p className="text-slate-400 text-xs leading-relaxed whitespace-pre-wrap font-medium bg-cream border border-beige p-4 rounded-xl">
                   {hackathon.rules}
                 </p>
               </div>
@@ -169,15 +169,15 @@ const HackathonDetailPage: React.FC = () => {
             {/* Quick stats list */}
             <div className="space-y-4 text-left">
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-600 block mb-0.5">Event Date</label>
-                <div className="flex items-center gap-2 text-slate-700 text-xs font-semibold">
+                <label className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Event Date</label>
+                <div className="flex items-center gap-2 text-slate-300 text-xs font-semibold">
                   <Calendar size={14} className="text-slate-400" />
                   <span>{formattedDate}</span>
                 </div>
               </div>
 
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-600 block mb-0.5">Deadline</label>
+                <label className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Deadline</label>
                 <div className="flex items-center gap-2 text-primary text-xs font-bold">
                   <AlertCircle size={14} className="text-primary" />
                   <span>{formattedDeadline}</span>
@@ -185,15 +185,15 @@ const HackathonDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-600 block mb-0.5">Location</label>
-                <div className="flex items-center gap-2 text-slate-700 text-xs font-semibold">
+                <label className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Location</label>
+                <div className="flex items-center gap-2 text-slate-300 text-xs font-semibold">
                   <MapPin size={14} className="text-slate-400" />
                   <span className="capitalize">{hackathon.location}</span>
                 </div>
               </div>
 
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-600 block mb-0.5">Prize Pool</label>
+                <label className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Prize Pool</label>
                 <div className="flex items-center gap-2 text-brown text-xs font-bold">
                   <Trophy size={14} className="text-primary" />
                   <span>{hackathon.prizePool}</span>
@@ -201,8 +201,8 @@ const HackathonDetailPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-600 block mb-0.5">Team Limits</label>
-                <div className="flex items-center gap-2 text-slate-700 text-xs font-semibold">
+                <label className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Team Limits</label>
+                <div className="flex items-center gap-2 text-slate-300 text-xs font-semibold">
                   <Users size={14} className="text-slate-400" />
                   <span>{hackathon.teamSize?.min || 1} to {hackathon.teamSize?.max || 4} Members</span>
                 </div>
@@ -229,7 +229,7 @@ const HackathonDetailPage: React.FC = () => {
                   href={hackathon.registrationLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-hover shadow-sm transition-colors flex items-center justify-center gap-1.5"
+                  className="w-full py-2 rounded-xl text-xs font-bold text-ink bg-primary hover:bg-primary-hover shadow-sm transition-colors flex items-center justify-center gap-1.5"
                 >
                   Register Externally <ExternalLink size={12} />
                 </a>
@@ -237,7 +237,7 @@ const HackathonDetailPage: React.FC = () => {
 
               <Link
                 to={`/teams/create?hackathonId=${hackathon._id}`}
-                className="w-full py-2 rounded-xl text-xs font-bold text-white bg-primary hover:bg-primary-hover shadow-sm transition-colors flex items-center justify-center gap-1.5"
+                className="w-full py-2 rounded-xl text-xs font-bold text-ink bg-primary hover:bg-primary-hover shadow-sm transition-colors flex items-center justify-center gap-1.5"
               >
                 Form a Team <ArrowRight size={12} />
               </Link>

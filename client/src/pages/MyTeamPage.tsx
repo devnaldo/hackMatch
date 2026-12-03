@@ -2,20 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { getAvatarUrlWithFallback } from '../utils/avatarUtils';
-import { 
-  Users, 
-  MessageSquare, 
-  AlertCircle, 
-  Settings, 
-  LogOut, 
-  Trash2, 
-  Check, 
-  X, 
-  Mail, 
-  Loader2, 
+import {
+  Users,
+  AlertCircle,
+  LogOut,
+  Trash2,
+  Check,
+  Mail,
+  Loader2,
   Sparkles,
-  Award,
-  ArrowRight,
   ShieldAlert
 } from 'lucide-react';
 import api from '../api';
@@ -31,8 +26,7 @@ const MyTeamPage: React.FC = () => {
   const [pendingRequests, setPendingRequests] = useState<TeamRequest[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteMsg, setInviteMsg] = useState('');
-  const [candidates, setCandidates] = useState<User[]>([]);
-  
+
   const [loading, setLoading] = useState(true);
   const [inviteLoading, setInviteLoading] = useState(false);
   const [inviteSuccess, setInviteSuccess] = useState('');
@@ -61,9 +55,6 @@ const MyTeamPage: React.FC = () => {
           if (isLeaderUser) {
             const requestsRes = await api.get(`/requests/team/${teamId}`);
             setPendingRequests(requestsRes.data.data);
-
-            const matchRes = await api.get('/match/teammates');
-            setCandidates(matchRes.data.data.map((m: any) => m.user));
           }
         } else {
           setTeam(null);
@@ -89,6 +80,14 @@ const MyTeamPage: React.FC = () => {
     );
   }
 
+  const refreshTeam = async () => {
+    if (!team) return;
+    const teamRes = await api.get(`/teams/${team._id}`);
+    setTeam(teamRes.data.data);
+    const requestsRes = await api.get(`/requests/team/${team._id}`);
+    setPendingRequests(requestsRes.data.data);
+  };
+
   // Handle invitation submission
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,23 +98,17 @@ const MyTeamPage: React.FC = () => {
     setInviteError('');
 
     try {
-      // Find candidate by email first
-      const searchRes = await api.get(`/users?email=${inviteEmail.trim().toLowerCase()}`);
-      const matchingUser = searchRes.data.data?.users?.[0];
-      
-      if (!matchingUser) {
-        setInviteError('No user found with this email address.');
-        setInviteLoading(false);
-        return;
-      }
+      const searchRes = await api.get(`/users/lookup?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`);
+      const matchingUser = searchRes.data.data;
 
-      await api.post('/requests/invite', {
-        userId: matchingUser._id,
+      await api.post('/requests', {
+        type: 'invitation',
+        receiverId: matchingUser._id,
         teamId: team._id,
-        message: inviteMsg.trim() || undefined
+        message: inviteMsg.trim() || undefined,
       });
 
-      setInviteSuccess(`Invitation sent to ${matchingUser.name}!`);
+      setInviteSuccess(`Invitation sent to ${matchingUser.name}.`);
       setInviteEmail('');
       setInviteMsg('');
     } catch (err: any) {
@@ -129,11 +122,11 @@ const MyTeamPage: React.FC = () => {
   const handleAcceptRequest = async (id: string) => {
     setActionLoading(true);
     try {
-      await api.put(`/requests/${id}/accept`);
-      // Refresh current user & reload
+      await api.put(`/requests/${id}/respond`, { action: 'accept' });
       await fetchCurrentUser();
-    } catch (error) {
-      console.error('Failed to accept request:', error);
+      await refreshTeam();
+    } catch (err: any) {
+      setInviteError(err.response?.data?.message || 'Failed to accept request.');
     } finally {
       setActionLoading(false);
     }
@@ -143,14 +136,10 @@ const MyTeamPage: React.FC = () => {
   const handleRejectRequest = async (id: string) => {
     setActionLoading(true);
     try {
-      await api.put(`/requests/${id}/reject`);
-      // Refresh pending list
-      if (team) {
-        const requestsRes = await api.get(`/requests/team/${team._id}`);
-        setPendingRequests(requestsRes.data.data);
-      }
-    } catch (error) {
-      console.error('Failed to decline request:', error);
+      await api.put(`/requests/${id}/respond`, { action: 'reject' });
+      await refreshTeam();
+    } catch (err: any) {
+      setInviteError(err.response?.data?.message || 'Failed to decline request.');
     } finally {
       setActionLoading(false);
     }
@@ -159,14 +148,15 @@ const MyTeamPage: React.FC = () => {
   // Handle removing members
   const handleRemoveMember = async (userId: string) => {
     if (!team) return;
-    if (!window.confirm('Are you sure you want to kick this member from the team?')) return;
+    if (!window.confirm('Remove this member from the team?')) return;
 
     setActionLoading(true);
     try {
       await api.delete(`/teams/${team._id}/members/${userId}`);
       await fetchCurrentUser();
-    } catch (error) {
-      console.error('Failed to remove member:', error);
+      await refreshTeam();
+    } catch (err: any) {
+      setInviteError(err.response?.data?.message || 'Failed to remove member.');
     } finally {
       setActionLoading(false);
     }
@@ -175,16 +165,15 @@ const MyTeamPage: React.FC = () => {
   // Handle leaving team
   const handleLeaveTeam = async () => {
     if (!team) return;
-    const leaveConfirm = window.confirm('Are you sure you want to leave this team?');
-    if (!leaveConfirm) return;
+    if (!window.confirm('Leave this team?')) return;
 
     setActionLoading(true);
     try {
-      await api.delete(`/teams/${team._id}/leave`);
+      await api.post(`/teams/${team._id}/leave`);
       await fetchCurrentUser();
       navigate('/dashboard');
-    } catch (error) {
-      console.error('Failed to leave team:', error);
+    } catch (err: any) {
+      setInviteError(err.response?.data?.message || 'Failed to leave team.');
     } finally {
       setActionLoading(false);
     }
@@ -193,16 +182,15 @@ const MyTeamPage: React.FC = () => {
   // Handle disbanding team
   const handleDisbandTeam = async () => {
     if (!team) return;
-    const disbandConfirm = window.confirm('CRITICAL WARNING: This will permanently delete this team and remove all current members. Are you sure you want to disband?');
-    if (!disbandConfirm) return;
+    if (!window.confirm('This permanently deletes the team and removes all members. Continue?')) return;
 
     setActionLoading(true);
     try {
       await api.delete(`/teams/${team._id}`);
       await fetchCurrentUser();
       navigate('/dashboard');
-    } catch (error) {
-      console.error('Failed to disband team:', error);
+    } catch (err: any) {
+      setInviteError(err.response?.data?.message || 'Failed to disband team.');
     } finally {
       setActionLoading(false);
     }
@@ -226,7 +214,7 @@ const MyTeamPage: React.FC = () => {
             </Link>
             <Link
               to="/teams/create"
-              className="px-4 py-2 bg-brown hover:bg-primary-hover text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
+              className="px-4 py-2 bg-primary hover:bg-primary-hover text-ink text-xs font-bold rounded-xl shadow-sm transition-colors"
             >
               Create a Team
             </Link>
@@ -316,7 +304,7 @@ const MyTeamPage: React.FC = () => {
                         <div className="flex items-center gap-1.5">
                           <p className="text-xs font-bold text-brown">{member.name}</p>
                           {isMemberLeader && (
-                            <span className="text-[8px] uppercase tracking-wider bg-brown text-white font-extrabold px-1.5 py-0.5 rounded">
+                            <span className="text-[8px] uppercase tracking-wider bg-primary text-ink font-extrabold px-1.5 py-0.5 rounded">
                               Leader
                             </span>
                           )}
@@ -399,7 +387,7 @@ const MyTeamPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={inviteLoading}
-                      className="w-full py-2 bg-brown hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition-all shadow-sm flex items-center justify-center"
+                      className="w-full py-2 bg-primary hover:bg-primary-hover text-ink text-xs font-bold rounded-xl transition-all shadow-sm flex items-center justify-center"
                     >
                       {inviteLoading ? (
                         <>
@@ -463,7 +451,7 @@ const MyTeamPage: React.FC = () => {
                             <button
                               onClick={() => handleAcceptRequest(req._id)}
                               disabled={actionLoading}
-                              className="px-2.5 py-1 bg-brown hover:bg-primary-hover text-white rounded-lg text-[9px] font-bold shadow-sm"
+                              className="px-2.5 py-1 bg-primary hover:bg-primary-hover text-ink rounded-lg text-[9px] font-bold shadow-sm"
                             >
                               Accept
                             </button>

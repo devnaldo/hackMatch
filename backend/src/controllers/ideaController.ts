@@ -5,19 +5,14 @@ import { AuthRequest } from '../middleware/auth';
 
 export async function getProjectIdeas(req: Request, res: Response) {
   try {
-    const { domain, search } = req.query;
+    const { domain, search, sort } = req.query as { domain?: string; search?: string; sort?: string };
 
     const where: any = {};
-
-    if (domain) {
-      where.domain = domain as string;
-    }
-
+    if (domain) where.domain = domain;
     if (search) {
-      const q = search as string;
       where.OR = [
-        { title: { contains: q, mode: 'insensitive' } },
-        { description: { contains: q, mode: 'insensitive' } },
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -27,17 +22,18 @@ export async function getProjectIdeas(req: Request, res: Response) {
       include: { submittedBy: true },
     });
 
+    const formatted = ideas.map(formatProjectIdea);
+    if (sort === 'upvotes') {
+      formatted.sort((a, b) => (b?.upvotes.length || 0) - (a?.upvotes.length || 0));
+    }
+
     return res.status(200).json({
       success: true,
-      data: ideas.map(formatProjectIdea),
+      data: formatted,
       message: 'Project ideas retrieved successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to fetch project ideas.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch project ideas.' });
   }
 }
 
@@ -48,14 +44,6 @@ export async function createProjectIdea(req: AuthRequest, res: Response) {
 
     if (!submittedById) {
       return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
-    }
-
-    if (!title || !domain || !description) {
-      return res.status(400).json({
-        success: false,
-        data: null,
-        message: 'Title, domain, and description are required.',
-      });
     }
 
     const idea = await prisma.projectIdea.create({
@@ -76,11 +64,7 @@ export async function createProjectIdea(req: AuthRequest, res: Response) {
       message: 'Project idea submitted successfully.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to create project idea.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to create project idea.' });
   }
 }
 
@@ -117,10 +101,28 @@ export async function upvoteIdea(req: AuthRequest, res: Response) {
       message: 'Upvote toggled.',
     });
   } catch (error: any) {
-    return res.status(500).json({
-      success: false,
-      data: null,
-      message: error.message || 'Failed to upvote idea.',
-    });
+    return res.status(500).json({ success: false, data: null, message: 'Failed to upvote idea.' });
+  }
+}
+
+export async function deleteProjectIdea(req: AuthRequest, res: Response) {
+  try {
+    const userId = req.user?.id;
+    const { id } = req.params;
+
+    const idea = await prisma.projectIdea.findUnique({ where: { id } });
+    if (!idea) {
+      return res.status(404).json({ success: false, data: null, message: 'Project idea not found.' });
+    }
+
+    if (idea.submittedById !== userId && req.user?.role !== 'admin') {
+      return res.status(403).json({ success: false, data: null, message: 'Only the author or an admin can delete this idea.' });
+    }
+
+    await prisma.projectIdea.delete({ where: { id } });
+
+    return res.status(200).json({ success: true, data: null, message: 'Project idea deleted.' });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to delete project idea.' });
   }
 }

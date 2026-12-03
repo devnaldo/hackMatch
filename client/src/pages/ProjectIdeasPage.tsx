@@ -11,38 +11,12 @@ import {
   AlertCircle, 
   Tag, 
   Clock,
-  ChevronUp,
-  BrainCircuit,
-  Users
+  ChevronUp
 } from 'lucide-react';
 import api from '../api';
 import { ProjectIdea } from '../types';
 
 const DOMAIN_OPTIONS = ['AI', 'Web', 'Blockchain', 'Healthcare', 'Education', 'Finance', 'Other'];
-
-const getDifficultyLevel = (idea: ProjectIdea): string => {
-  const combined = (idea.tags || []).join(' ').toLowerCase() + idea.title.toLowerCase();
-  if (combined.includes('ai') || combined.includes('blockchain') || combined.includes('tensor') || combined.includes('deep learning')) {
-    return 'Advanced';
-  }
-  if (combined.includes('react') || combined.includes('flutter') || combined.includes('node') || combined.includes('database')) {
-    return 'Intermediate';
-  }
-  return 'Beginner Friendly';
-};
-
-const getInnovationScore = (idea: ProjectIdea): number => {
-  const charSum = idea.title.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return 7 + (charSum % 4); // Returns between 7 and 10
-};
-
-const getEstimatedTeamSize = (idea: ProjectIdea): string => {
-  const combined = (idea.tags || []).join(' ').toLowerCase();
-  if (combined.includes('ai') || combined.includes('blockchain') || combined.includes('hybrid')) {
-    return '3-4 students';
-  }
-  return '2-3 students';
-};
 
 const ProjectIdeasPage: React.FC = () => {
   const { user: currentUser, isAuthenticated } = useAuthStore();
@@ -129,27 +103,9 @@ const ProjectIdeasPage: React.FC = () => {
     }
     
     try {
-      const response = await api.post(`/ideas/${id}/upvote`);
-      const { upvotesCount, upvoted } = response.data.data;
-      
-      setIdeas((prev) => 
-        prev.map((idea) => {
-          if (idea._id === id) {
-            let updatedUpvotes = [...idea.upvotes];
-            if (upvoted) {
-              if (currentUser && !updatedUpvotes.includes(currentUser._id)) {
-                updatedUpvotes.push(currentUser._id);
-              }
-            } else {
-              if (currentUser) {
-                updatedUpvotes = updatedUpvotes.filter(uid => uid !== currentUser._id);
-              }
-            }
-            return { ...idea, upvotes: updatedUpvotes };
-          }
-          return idea;
-        })
-      );
+      const response = await api.post(`/ideas/${id}/like`);
+      const updated = response.data.data as ProjectIdea;
+      setIdeas((prev) => prev.map((idea) => (idea._id === id ? updated : idea)));
     } catch (error) {
       console.error('Failed to toggle upvote:', error);
     }
@@ -170,12 +126,12 @@ const ProjectIdeasPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left text-[#2C2C2B] font-sans">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-left text-brown font-sans">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8 pb-6 border-b border-beige">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#2D2D2D] tracking-tight">Project Ideas Brainstorm</h1>
-          <p className="text-[#5A5A57] text-xs mt-1">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-brown tracking-tight">Project Ideas Brainstorm</h1>
+          <p className="text-slate-400 text-xs mt-1">
             Pitch product briefs, review tech stacks, upvote student ideas, and match with creators.
           </p>
         </div>
@@ -183,7 +139,7 @@ const ProjectIdeasPage: React.FC = () => {
         {isAuthenticated && (
           <button
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded shadow-sm transition-colors shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-hover text-ink text-xs font-bold rounded shadow-sm transition-colors shrink-0 self-start sm:self-auto"
           >
             <Plus size={14} /> Pitch Project Brief
           </button>
@@ -191,7 +147,7 @@ const ProjectIdeasPage: React.FC = () => {
       </div>
 
       {/* Filter panel */}
-      <div className="bg-white border border-beige rounded-lg p-4 mb-8 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm">
+      <div className="bg-cream border border-beige rounded-lg p-4 mb-8 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
           {/* Domain */}
           <div className="text-left w-full sm:w-auto">
@@ -199,7 +155,7 @@ const ProjectIdeasPage: React.FC = () => {
             <select
               value={selectedDomain}
               onChange={(e) => setSelectedDomain(e.target.value)}
-              className="w-full sm:w-auto px-2.5 py-1.5 bg-white border border-beige rounded text-xs font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full sm:w-auto px-2.5 py-1.5 bg-cream border border-beige rounded text-xs font-semibold text-slate-300 focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="">All Domains</option>
               {DOMAIN_OPTIONS.map(opt => (
@@ -211,11 +167,11 @@ const ProjectIdeasPage: React.FC = () => {
           {/* Sorting */}
           <div className="text-left w-full sm:w-auto">
             <label className="text-[9px] uppercase font-bold text-slate-400 block mb-1">Sort order</label>
-            <div className="flex border border-beige p-0.5 rounded bg-[#FAF8F5]">
+            <div className="flex border border-beige p-0.5 rounded bg-secondary-light">
               <button
                 onClick={() => setSortBy('newest')}
                 className={`flex items-center gap-1 px-3 py-1 rounded text-xs font-bold transition-all ${
-                  sortBy === 'newest' ? 'bg-white border border-beige text-primary shadow-sm' : 'text-slate-500 hover:text-slate-750'
+                  sortBy === 'newest' ? 'bg-cream border border-beige text-primary shadow-sm' : 'text-slate-500 hover:text-slate-300'
                 }`}
               >
                 <Clock size={11} /> Recents
@@ -223,7 +179,7 @@ const ProjectIdeasPage: React.FC = () => {
               <button
                 onClick={() => setSortBy('upvotes')}
                 className={`flex items-center gap-1 px-3 py-1 rounded text-xs font-bold transition-all ${
-                  sortBy === 'upvotes' ? 'bg-white border border-beige text-primary shadow-sm' : 'text-slate-500 hover:text-slate-750'
+                  sortBy === 'upvotes' ? 'bg-cream border border-beige text-primary shadow-sm' : 'text-slate-500 hover:text-slate-300'
                 }`}
               >
                 <ChevronUp size={11} /> Top Upvotes
@@ -240,10 +196,10 @@ const ProjectIdeasPage: React.FC = () => {
           <p className="text-slate-500 text-xs font-bold uppercase tracking-wider">Loading project brainstorm briefs...</p>
         </div>
       ) : ideas.length === 0 ? (
-        <div className="bg-white border border-beige rounded-lg p-12 text-center max-w-md mx-auto">
+        <div className="bg-cream border border-beige rounded-lg p-12 text-center max-w-md mx-auto">
           <Lightbulb size={32} className="text-slate-300 mx-auto mb-4" />
-          <h3 className="text-xs font-bold text-[#2D2D2D]">No Ideas Found</h3>
-          <p className="text-[#5A5A57] text-[11px] mt-1.5 leading-relaxed font-semibold">
+          <h3 className="text-xs font-bold text-brown">No Ideas Found</h3>
+          <p className="text-slate-400 text-[11px] mt-1.5 leading-relaxed font-semibold">
             No pitches match your selection. Click 'Pitch Project Brief' to post your idea!
           </p>
         </div>
@@ -257,14 +213,10 @@ const ProjectIdeasPage: React.FC = () => {
               author?._id === currentUser._id || currentUser.role === 'admin'
             );
 
-            const difficulty = getDifficultyLevel(idea);
-            const teamSize = getEstimatedTeamSize(idea);
-            const innovation = getInnovationScore(idea);
-
             return (
               <div 
                 key={idea._id} 
-                className="bg-white rounded-lg border border-beige p-4 flex flex-col justify-between hover:border-primary transition-all shadow-sm group text-left"
+                className="bg-cream rounded-lg border border-beige p-4 flex flex-col justify-between hover:border-primary transition-all shadow-sm group text-left"
               >
                 <div>
                   {/* Header Author & Domain */}
@@ -276,12 +228,12 @@ const ProjectIdeasPage: React.FC = () => {
                         className="w-7 h-7 rounded border border-beige object-cover"
                       />
                       <div className="text-left leading-tight">
-                        <p className="text-xs font-bold text-slate-800">{author?.name || 'Anonymous'}</p>
+                        <p className="text-xs font-bold text-slate-200">{author?.name || 'Anonymous'}</p>
                         <p className="text-[9px] text-slate-400 font-semibold">{author?.college || 'Institution'}</p>
                       </div>
                     </div>
 
-                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#60737C]/10 text-[#60737C]">
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-secondary/10 text-secondary">
                       {idea.domain}
                     </span>
                   </div>
@@ -291,27 +243,8 @@ const ProjectIdeasPage: React.FC = () => {
                     {idea.title}
                   </h3>
 
-                  {/* High Density Metrics */}
-                  <div className="mt-2 flex flex-wrap gap-1.5 text-[9px] font-bold">
-                    <span className={`px-1.5 py-0.5 rounded ${
-                      difficulty === 'Advanced' 
-                        ? 'bg-rose-50 text-rose-700 border border-rose-100'
-                        : difficulty === 'Intermediate'
-                          ? 'bg-amber-50 text-amber-700 border border-amber-100'
-                          : 'bg-[#7C9579]/10 text-[#7C9579] border border-[#7C9579]/20'
-                    }`}>
-                      {difficulty}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-beige/50 text-slate-600 flex items-center gap-1">
-                      <Users size={10} /> {teamSize}
-                    </span>
-                    <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
-                      <BrainCircuit size={10} /> Novelty: {innovation}/10
-                    </span>
-                  </div>
-
                   {/* Description */}
-                  <p className="text-xs text-slate-600 leading-relaxed mt-3 line-clamp-4 select-text">
+                  <p className="text-xs text-slate-400 leading-relaxed mt-3 line-clamp-4 select-text">
                     {idea.description}
                   </p>
 
@@ -319,7 +252,7 @@ const ProjectIdeasPage: React.FC = () => {
                   {idea.tags && idea.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-4">
                       {idea.tags.map(tag => (
-                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-beige bg-[#FAF8F5] text-slate-500 text-[9px] font-mono">
+                        <span key={tag} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-beige bg-secondary-light text-slate-500 text-[9px] font-mono">
                           <Tag size={8} /> {tag}
                         </span>
                       ))}
@@ -334,7 +267,7 @@ const ProjectIdeasPage: React.FC = () => {
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded font-bold border transition-colors ${
                       hasUpvoted 
                         ? 'bg-primary/10 border-primary text-primary' 
-                        : 'bg-[#FAF8F5] border-beige text-slate-500 hover:bg-[#FAF8F5] hover:text-primary hover:border-primary'
+                        : 'bg-secondary-light border-beige text-slate-500 hover:bg-secondary-light hover:text-primary hover:border-primary'
                     }`}
                   >
                     <ThumbsUp size={11} fill={hasUpvoted ? 'var(--color-primary)' : 'transparent'} />
@@ -346,7 +279,7 @@ const ProjectIdeasPage: React.FC = () => {
                     <button
                       onClick={() => handleDelete(idea._id)}
                       disabled={actionLoading}
-                      className="p-1.5 text-slate-400 hover:text-primary hover:bg-[#FAF8F5] rounded border border-transparent hover:border-beige transition-all"
+                      className="p-1.5 text-slate-400 hover:text-primary hover:bg-secondary-light rounded border border-transparent hover:border-beige transition-all"
                       title="Delete idea"
                     >
                       <Trash2 size={13} />
@@ -362,12 +295,12 @@ const ProjectIdeasPage: React.FC = () => {
       {/* Submit brief modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary/20 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white border border-beige w-full max-w-lg rounded-lg shadow-lg relative overflow-hidden text-left">
-            <div className="px-6 py-4 bg-[#FAF8F5] border-b border-beige flex justify-between items-center">
+          <div className="bg-cream border border-beige w-full max-w-lg rounded-lg shadow-lg relative overflow-hidden text-left">
+            <div className="px-6 py-4 bg-secondary-light border-b border-beige flex justify-between items-center">
               <h2 className="text-sm font-bold text-brown flex items-center gap-2">
                 <Lightbulb size={16} className="text-primary" /> Pitch Project Brief
               </h2>
-              <button onClick={() => setShowModal(false)} className="p-1 text-slate-400 hover:bg-[#FAF8F5] rounded">
+              <button onClick={() => setShowModal(false)} className="p-1 text-slate-400 hover:bg-secondary-light rounded">
                 <X size={16} />
               </button>
             </div>
@@ -382,13 +315,14 @@ const ProjectIdeasPage: React.FC = () => {
 
               {/* Title */}
               <div>
-                <label className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Project Title</label>
+                <label htmlFor="ideaTitle" className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Project Title</label>
                 <input
+                  id="ideaTitle"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Smart Geofenced Attendance QR"
-                  className="block w-full px-3 py-2 border border-beige bg-white rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="block w-full px-3 py-2 border border-beige bg-cream rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                   required
                 />
               </div>
@@ -399,7 +333,7 @@ const ProjectIdeasPage: React.FC = () => {
                 <select
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
-                  className="block w-full px-3 py-2 bg-white border border-beige rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="block w-full px-3 py-2 bg-cream border border-beige rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   {DOMAIN_OPTIONS.map(opt => (
                     <option key={opt} value={opt}>{opt}</option>
@@ -409,14 +343,15 @@ const ProjectIdeasPage: React.FC = () => {
 
               {/* Description */}
               <div>
-                <label className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Brief Description / Problem Statement</label>
+                <label htmlFor="ideaDescription" className="text-[9px] uppercase font-bold text-slate-500 block mb-1">Brief Description / Problem Statement</label>
                 <textarea
+                  id="ideaDescription"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Pitch the problem, core mechanics, target user base, and what member slots you need filled..."
                   rows={4}
                   maxLength={1000}
-                  className="block w-full px-3 py-2 border border-beige bg-white rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary placeholder-slate-400"
+                  className="block w-full px-3 py-2 border border-beige bg-cream rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary placeholder-slate-400"
                   required
                 />
                 <span className="text-[8px] text-slate-400 block text-right mt-0.5">
@@ -432,7 +367,7 @@ const ProjectIdeasPage: React.FC = () => {
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   placeholder="e.g. React, Node.js, SQLite, Geolocation"
-                  className="block w-full px-3 py-2 border border-beige bg-white rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="block w-full px-3 py-2 border border-beige bg-cream rounded text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -441,14 +376,14 @@ const ProjectIdeasPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-3 py-1.5 border border-beige hover:bg-[#FAF8F5] text-brown font-bold rounded"
+                  className="px-3 py-1.5 border border-beige hover:bg-secondary-light text-brown font-bold rounded"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-1.5 bg-primary hover:bg-primary-hover text-white font-bold rounded shadow-sm"
+                  className="px-4 py-1.5 bg-primary hover:bg-primary-hover text-ink font-bold rounded shadow-sm"
                 >
                   {submitting ? 'Submitting...' : 'Post Brief'}
                 </button>

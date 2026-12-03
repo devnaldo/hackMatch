@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, MapPin, Trophy, Star, ArrowRight, Clock, Users } from 'lucide-react';
 import { Hackathon } from '../types';
 import api from '../api';
+import Countdown from './Countdown';
 import { useAuthStore } from '../store/authStore';
 
 interface HackathonCardProps {
@@ -29,8 +30,8 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
     
     setLoading(true);
     try {
-      const response = await api.post(`/hackathons/${hackathon._id}/interested`);
-      setInterested(response.data.data.interested);
+      const response = await api.post(`/hackathons/${hackathon._id}/register`);
+      setInterested(response.data.data.isRegistered);
       await fetchCurrentUser(); // Refresh store user object
     } catch (error) {
       console.error('Failed to toggle interest:', error);
@@ -62,21 +63,21 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
   };
 
   return (
-    <div className="bg-white rounded-lg border border-beige hover:border-primary transition-all p-4 flex flex-col justify-between h-full shadow-sm text-left">
+    <div className="bg-cream rounded-lg border border-beige hover:border-primary transition-all p-4 flex flex-col justify-between h-full shadow-sm text-left">
       <div>
         {/* Banner metadata (Mode, Difficulty, Star) */}
         <div className="flex justify-between items-center mb-2.5">
           <div className="flex items-center gap-1.5">
             <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
               hackathon.mode === 'online' 
-                ? 'bg-[#60737C]/10 text-[#60737C]' 
+                ? 'bg-secondary/10 text-secondary' 
                 : hackathon.mode === 'offline'
                   ? 'bg-primary/10 text-primary'
-                  : 'bg-beige text-slate-700'
+                  : 'bg-beige text-slate-300'
             }`}>
               {hackathon.mode}
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-beige/50 text-slate-600">
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-beige/50 text-slate-400">
               {getDifficulty()}
             </span>
           </div>
@@ -86,7 +87,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
             className={`p-1 rounded border transition-colors ${
               interested 
                 ? 'bg-primary/10 border-primary text-primary' 
-                : 'bg-white text-slate-400 border-beige hover:text-primary hover:bg-[#FAF8F5]'
+                : 'bg-cream text-slate-400 border-beige hover:text-primary hover:bg-secondary-light'
             }`}
             title={interested ? 'Interested' : 'Show Interest'}
           >
@@ -103,10 +104,14 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
         <p className="text-[10px] text-slate-400 font-semibold mb-3">Organized by {hackathon.organizer}</p>
 
         {/* Details list */}
-        <div className="space-y-1.5 mb-4 text-[11px] text-slate-600 font-medium">
+        <div className="space-y-1.5 mb-4 text-[11px] text-slate-400 font-medium">
           <div className="flex items-center gap-2">
             <Calendar size={13} className="text-slate-400 shrink-0" />
             <span>Event: {formattedDate}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Clock size={13} className="text-primary shrink-0" />
+            <span>Starts in <Countdown date={hackathon.date} /></span>
           </div>
           <div className="flex items-center gap-2">
             <MapPin size={13} className="text-slate-400 shrink-0" />
@@ -118,7 +123,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
               <span className="text-[9px] font-bold">Register before: {formattedDeadline}</span>
             </div>
           )}
-          <div className="flex items-center gap-2 pt-1.5 text-slate-800 font-bold">
+          <div className="flex items-center gap-2 pt-1.5 text-slate-200 font-bold">
             <Trophy size={13} className="text-primary shrink-0" />
             <span>Prize Pool: <span className="text-brown">{hackathon.prizePool}</span></span>
           </div>
@@ -128,7 +133,7 @@ const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
         {hackathon.tags && hackathon.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-4">
             {hackathon.tags.map(tag => (
-              <span key={tag} className="px-1.5 py-0.5 rounded border border-beige bg-[#FAF8F5] text-slate-500 text-[9px] font-mono">
+              <span key={tag} className="px-1.5 py-0.5 rounded border border-beige bg-secondary-light text-slate-500 text-[9px] font-mono">
                 {tag}
               </span>
             ))}

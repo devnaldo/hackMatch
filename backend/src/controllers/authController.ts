@@ -63,7 +63,7 @@ export async function register(req: Request, res: Response) {
       success: true,
       data: {
         token,
-        user: formatUser(user),
+        user: formatUser(user, true),
       },
       message: 'User registered successfully.',
     });
@@ -71,7 +71,7 @@ export async function register(req: Request, res: Response) {
     return res.status(500).json({
       success: false,
       data: null,
-      message: error.message || 'Registration failed.',
+      message: 'Registration failed.',
     });
   }
 }
@@ -132,7 +132,7 @@ export async function login(req: Request, res: Response) {
       success: true,
       data: {
         token,
-        user: formatUser(user),
+        user: formatUser(user, true),
       },
       message: 'Login successful.',
     });
@@ -140,7 +140,7 @@ export async function login(req: Request, res: Response) {
     return res.status(500).json({
       success: false,
       data: null,
-      message: error.message || 'Login failed.',
+      message: 'Login failed.',
     });
   }
 }
@@ -167,14 +167,14 @@ export async function getCurrentUser(req: AuthRequest, res: Response) {
 
     return res.status(200).json({
       success: true,
-      data: formatUser(user),
+      data: formatUser(user, true),
       message: 'User profile retrieved successfully.',
     });
   } catch (error: any) {
     return res.status(500).json({
       success: false,
       data: null,
-      message: error.message || 'Failed to retrieve profile.',
+      message: 'Failed to retrieve profile.',
     });
   }
 }
@@ -221,7 +221,7 @@ export async function changePassword(req: AuthRequest, res: Response) {
     return res.status(500).json({
       success: false,
       data: null,
-      message: error.message || 'Failed to change password.',
+      message: 'Failed to change password.',
     });
   }
 }

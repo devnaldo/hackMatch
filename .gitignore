@@ -44,3 +44,11 @@ Portfile.checksum
 *~
 *.tmp
 .cache/
+
+# Test and coverage artifacts
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+

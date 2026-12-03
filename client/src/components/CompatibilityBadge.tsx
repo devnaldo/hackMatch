@@ -6,7 +6,7 @@ interface CompatibilityBadgeProps {
 }
 
 const CompatibilityBadge: React.FC<CompatibilityBadgeProps> = ({ score, size = 'md' }) => {
-  let colorClasses = '';
+  let colorClasses: string;
   if (score >= 70) {
     colorClasses = 'bg-sage/20 text-brown border-sage/40';
   } else if (score >= 40) {

@@ -25,7 +25,7 @@ export async function getUserNotifications(req: AuthRequest, res: Response) {
     return res.status(500).json({
       success: false,
       data: null,
-      message: error.message || 'Failed to fetch notifications.',
+      message: 'Failed to fetch notifications.',
     });
   }
 }
@@ -58,7 +58,7 @@ export async function markAsRead(req: AuthRequest, res: Response) {
     return res.status(500).json({
       success: false,
       data: null,
-      message: error.message || 'Failed to update notification.',
+      message: 'Failed to update notification.',
     });
   }
 }
@@ -84,7 +84,7 @@ export async function markAllAsRead(req: AuthRequest, res: Response) {
     return res.status(500).json({
       success: false,
       data: null,
-      message: error.message || 'Failed to mark notifications read.',
+      message: 'Failed to mark notifications read.',
     });
   }
 }

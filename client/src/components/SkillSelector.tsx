@@ -5,7 +5,7 @@ interface SkillSelectorProps {
   onChange: (skills: string[]) => void;
 }
 
-export const SKILL_CATEGORIES = [
+const SKILL_CATEGORIES = [
   {
     name: 'Technical — Frontend',
     skills: ['React', 'Vue', 'Angular', 'HTML/CSS', 'TypeScript', 'JavaScript']
@@ -45,7 +45,7 @@ const SkillSelector: React.FC<SkillSelectorProps> = ({ selectedSkills, onChange 
     <div className="space-y-6">
       {/* Selected skills summary */}
       <div>
-        <label className="block text-xs font-bold text-slate-600 uppercase mb-2">
+        <label className="block text-xs font-bold text-slate-400 uppercase mb-2">
           Selected Skills ({selectedSkills.length})
         </label>
         {selectedSkills.length === 0 ? (
@@ -59,10 +59,10 @@ const SkillSelector: React.FC<SkillSelectorProps> = ({ selectedSkills, onChange 
                 key={skill}
                 type="button"
                 onClick={() => toggleSkill(skill)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-brown text-white hover:bg-primary-hover shadow-sm transition-all"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-primary text-ink hover:bg-primary-hover shadow-sm transition-all"
               >
                 {skill}
-                <span className="text-white opacity-80 text-[10px]">✕</span>
+                <span className="text-ink opacity-80 text-[10px]">✕</span>
               </button>
             ))}
           </div>
@@ -86,7 +86,7 @@ const SkillSelector: React.FC<SkillSelectorProps> = ({ selectedSkills, onChange 
                     onClick={() => toggleSkill(skill)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                       isSelected
-                        ? 'bg-brown text-white border border-brown/30 shadow-sm'
+                        ? 'bg-primary text-ink border border-primary/30 shadow-sm'
                         : 'bg-cream text-brown border border-beige hover:bg-beige/40'
                     }`}
                   >

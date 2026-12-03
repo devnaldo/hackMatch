@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Check, Users, MessageSquare, AlertCircle, XCircle } from 'lucide-react';
+import { Bell, Check, Users, AlertCircle, XCircle } from 'lucide-react';
 import { Notification } from '../types';
 
 interface NotificationItemProps {
