@@ -1,5 +1,6 @@
 import { Server as HttpServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
+import { parseCorsOrigins } from '../config/cors';
 
 export class SocketService {
   private static io: SocketIOServer | null = null;
@@ -7,7 +8,7 @@ export class SocketService {
   static init(server: HttpServer) {
     this.io = new SocketIOServer(server, {
       cors: {
-        origin: '*',
+        origin: parseCorsOrigins(process.env.CLIENT_URL),
         methods: ['GET', 'POST'],
       },
       path: '/socket.io',

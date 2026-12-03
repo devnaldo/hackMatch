@@ -43,6 +43,8 @@ services:
     build:
       context: ./client
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: "http://localhost:5000"
     container_name: hackmatch-client
     restart: always
     ports:

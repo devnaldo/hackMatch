@@ -1,8 +1,9 @@
+import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import http from 'http';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import swaggerUi from 'swagger-ui-express';
+import { parseCorsOrigins } from './config/cors';
 import { connectDB } from './config/db';
 import { swaggerSpec } from './config/swagger';
 import { SocketService } from './services/socketService';
@@ -20,13 +21,11 @@ import notificationRoutes from './routes/notificationRoutes';
 import ideaRoutes from './routes/ideaRoutes';
 import adminRoutes from './routes/adminRoutes';
 
-dotenv.config();
-
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middlewares
-app.use(cors());
+app.use(cors({ origin: parseCorsOrigins(process.env.CLIENT_URL) }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -76,7 +75,10 @@ server.listen(PORT, async () => {
   console.log(`=======================================================`);
 
   await connectDB();
-  await seedDatabase();
+
+  if (process.env.AUTO_SEED !== 'false') {
+    await seedDatabase();
+  }
 });
 
 export default app;

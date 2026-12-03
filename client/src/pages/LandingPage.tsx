@@ -12,6 +12,7 @@ import { useAuthStore } from '../store/authStore';
 
 const LandingPage: React.FC = () => {
   const { isAuthenticated } = useAuthStore();
+  const API_BASE_URL = import.meta.env.VITE_API_URL || window.location.origin;
 
   // Realistic mock data for the workspace preview panel
   const mockEvents = [
@@ -139,7 +140,7 @@ const LandingPage: React.FC = () => {
                   <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
                 </div>
                 <span className="text-[10px] font-mono text-slate-400 bg-cream px-2 py-0.5 border border-beige rounded">
-                  localhost:3000/workspace
+                  workspace
                 </span>
               </div>
               <span className="text-[10px] font-mono text-slate-400 font-bold">LIVE ACTIVITY FEED</span>
@@ -275,7 +276,7 @@ const LandingPage: React.FC = () => {
               Project Ideas
             </Link>
             <a 
-              href="http://localhost:5000/api-docs" 
+              href={`${API_BASE_URL}/api-docs`} 
               target="_blank" 
               rel="noopener noreferrer" 
               className="text-slate-500 hover:text-brown transition-colors"
@@ -283,7 +284,7 @@ const LandingPage: React.FC = () => {
               API Docs
             </a>
             <a 
-              href="http://localhost:5000/api/health" 
+              href={`${API_BASE_URL}/api/health`} 
               target="_blank" 
               rel="noopener noreferrer" 
               className="text-slate-500 hover:text-brown transition-colors"

@@ -13,8 +13,8 @@ const options: swaggerJSDoc.Options = {
     },
     servers: [
       {
-        url: 'http://localhost:5000/api',
-        description: 'Development server',
+        url: process.env.API_URL || 'http://localhost:5000/api',
+        description: 'HackMatch API',
       },
     ],
     components: {
