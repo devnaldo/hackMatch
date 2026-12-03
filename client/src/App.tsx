@@ -39,12 +39,54 @@ const App: React.FC = () => {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/hackathons" element={<HackathonsPage />} />
-              <Route path="/hackathons/:id" element={<HackathonDetailPage />} />
-              <Route path="/teams" element={<TeamsPage />} />
-              <Route path="/teams/:id" element={<TeamDetailPage />} />
-              <Route path="/people" element={<PeoplePage />} />
-              <Route path="/profile/:id" element={<UserProfilePage />} />
+              <Route
+                path="/hackathons"
+                element={
+                  <ProtectedRoute>
+                    <HackathonsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/hackathons/:id"
+                element={
+                  <ProtectedRoute>
+                    <HackathonDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/teams"
+                element={
+                  <ProtectedRoute>
+                    <TeamsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/teams/:id"
+                element={
+                  <ProtectedRoute>
+                    <TeamDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/people"
+                element={
+                  <ProtectedRoute>
+                    <PeoplePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile/:id"
+                element={
+                  <ProtectedRoute>
+                    <UserProfilePage />
+                  </ProtectedRoute>
+                }
+              />
 
               <Route
                 path="/dashboard"

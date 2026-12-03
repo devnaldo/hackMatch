@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import Avatar from './Avatar';
+import BrandMark from './BrandMark';
 import ThemeToggle from './ThemeToggle';
 
 const NAV_LINKS = [
@@ -12,7 +13,8 @@ const NAV_LINKS = [
 ];
 
 const Navbar: React.FC = () => {
-  const { user, isAuthenticated, logout } = useAuthStore();
+  const { user, isAuthenticated, initialized, logout } = useAuthStore();
+  const signedIn = isAuthenticated && initialized && Boolean(user);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -42,14 +44,14 @@ const Navbar: React.FC = () => {
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(`${path}/`);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-app">
+    <header className="sticky top-0 z-50 border-b border-line bg-card">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to={isAuthenticated ? '/dashboard' : '/'} className="text-base font-semibold tracking-tight text-fg">
-          HackMatch<span className="text-accent">.</span>
+        <Link to={signedIn ? '/dashboard' : '/'} aria-label="HackMatch home">
+          <BrandMark />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {NAV_LINKS.map((link) => (
+          {(signedIn ? NAV_LINKS : []).map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -64,7 +66,7 @@ const Navbar: React.FC = () => {
 
         <div className="hidden items-center gap-2 md:flex">
           <ThemeToggle />
-          {isAuthenticated && user ? (
+          {signedIn && user ? (
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
@@ -119,7 +121,7 @@ const Navbar: React.FC = () => {
                 Sign in
               </Link>
               <Link to="/register" className="btn btn-primary">
-                Get started
+                Create account
               </Link>
             </>
           )}
@@ -140,9 +142,9 @@ const Navbar: React.FC = () => {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-line bg-app px-4 py-3 md:hidden">
+        <div className="border-t border-line bg-card px-4 py-3 md:hidden">
           <nav className="space-y-1" aria-label="Mobile">
-            {NAV_LINKS.map((link) => (
+            {(signedIn ? NAV_LINKS : []).map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
@@ -153,7 +155,7 @@ const Navbar: React.FC = () => {
                 {link.label}
               </Link>
             ))}
-            {isAuthenticated && user ? (
+            {signedIn && user ? (
               <>
                 <Link to="/dashboard" className="block rounded-lg px-3 py-2 text-sm text-muted">
                   Dashboard
@@ -175,7 +177,7 @@ const Navbar: React.FC = () => {
                   Sign in
                 </Link>
                 <Link to="/register" className="btn btn-primary flex-1">
-                  Get started
+                  Create account
                 </Link>
               </div>
             )}

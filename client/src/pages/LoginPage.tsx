@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { safeNextPath } from '../utils/navigation';
 
 const LoginPage: React.FC = () => {
   const { login, error, loading, clearError } = useAuthStore();
@@ -9,6 +10,8 @@ const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const nextPath = safeNextPath(searchParams.get('next'));
+  const registerLink = `/register?next=${encodeURIComponent(nextPath)}`;
 
   useEffect(() => {
     clearError();
@@ -32,14 +35,16 @@ const LoginPage: React.FC = () => {
     event.preventDefault();
     if (!validate()) return;
     if (await login(email.trim().toLowerCase(), password)) {
-      navigate('/dashboard');
+      navigate(nextPath, { replace: true });
     }
   };
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-56px)] max-w-sm flex-col justify-center px-4 py-12">
       <h1 className="text-xl font-semibold text-fg">Sign in</h1>
-      <p className="mt-1 text-sm text-muted">Find your next hackathon team.</p>
+      <p className="mt-1 text-sm text-muted">
+        {nextPath === '/dashboard' ? 'Find your next hackathon team.' : 'Sign in to continue where you left off.'}
+      </p>
 
       {searchParams.get('expired') === 'true' && (
         <p className="mt-4 rounded-lg border border-line bg-subtle p-3 text-sm text-muted">
@@ -99,7 +104,7 @@ const LoginPage: React.FC = () => {
 
       <p className="mt-6 text-sm text-muted">
         New here?{' '}
-        <Link to="/register" className="font-medium text-accent-text hover:underline">
+        <Link to={registerLink} className="font-medium text-accent-text hover:underline">
           Create an account
         </Link>
       </p>

@@ -7,9 +7,9 @@ import { createTeamSchema, idParam, paginationQuery, updateTeamSchema } from '..
 
 const router = Router();
 
-router.get('/', validate({ query: paginationQuery }), getTeams);
+router.get('/', authenticateToken, validate({ query: paginationQuery }), getTeams);
 router.post('/', authenticateToken, writeRateLimiter, validate({ body: createTeamSchema }), createTeam);
-router.get('/:id', validate({ params: idParam }), getTeamById);
+router.get('/:id', authenticateToken, validate({ params: idParam }), getTeamById);
 router.put('/:id', authenticateToken, validate({ params: idParam, body: updateTeamSchema }), updateTeam);
 router.delete('/:id', authenticateToken, validate({ params: idParam }), deleteTeam);
 

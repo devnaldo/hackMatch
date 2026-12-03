@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import api from '../api';
+import api, { clearApiCache } from '../api';
+import { clearAvatarCache } from '../utils/avatarCache';
 import { ApiResponse, User } from '../types';
 
 export type ProfileUpdate = Partial<User> & { avatar?: string | null; password?: string };
@@ -78,6 +79,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: () => {
     localStorage.removeItem('hackmatch_token');
+    clearApiCache();
+    clearAvatarCache();
     set({
       token: null,
       user: null,
@@ -106,6 +109,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
     } catch {
       localStorage.removeItem('hackmatch_token');
+      clearApiCache();
+      clearAvatarCache();
       set({
         token: null,
         user: null,

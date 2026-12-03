@@ -2,12 +2,13 @@
 
 Find teammates for a hackathon, and host your own team.
 
-HackMatch is a focused hackathon team finder. Build a profile with the skills you bring, browse upcoming events, search people and open teams by skill, and send a join request. Team leaders accept requests from a simple dashboard.
+HackMatch is a focused hackathon team finder. Guests get a short introduction and a preview of upcoming events; signing in unlocks event details, people search, team browsing, and join requests. Build a profile with the skills you bring, find complementary teammates, and let team leaders manage requests from a simple dashboard.
 
 ## Features
 
+- **Public landing page** — a short product introduction and three real upcoming hackathons. Event details, teams, people, and profiles require an account.
 - **Accounts and profiles** — email/password auth, skill list, experience level, bio, links, availability, and an optional uploaded profile picture.
-- **Hackathons** — searchable, paginated list of upcoming events with event details and a shortcut to teams for that event.
+- **Hackathons** — searchable, paginated list with event details and a shortcut to teams for that event.
 - **People search** — find teammates by name, college, bio, or skill.
 - **Teams** — browse open teams, filter by skill, view the roster, and create a team with the skills you still need.
 - **Join requests** — send one request per team; leaders accept or decline pending requests from the dashboard or the team page.
@@ -86,15 +87,16 @@ The test suite refuses to run against a Neon/production database. Set `DATABASE_
 | `POST` | `/api/auth/register` | Create an account |
 | `POST` | `/api/auth/login` | Sign in and receive a JWT |
 | `GET` | `/api/auth/me` | Current user |
-| `GET` | `/api/hackathons` | Paginated hackathons (`search`, `mode`, `upcoming`, `tag`) |
-| `GET` | `/api/hackathons/:id` | Hackathon details |
-| `GET` | `/api/users` | Paginated public profiles (`search`, `skill`, `experience`) |
-| `GET` | `/api/users/:id` | Public profile |
-| `GET` | `/api/users/:id/avatar` | Cached WEBP avatar |
+| `GET` | `/api/hackathons/upcoming` | Public upcoming-hackathon preview (`limit`, max 6) |
+| `GET` | `/api/hackathons` | Authenticated, paginated hackathons (`search`, `mode`, `upcoming`, `tag`) |
+| `GET` | `/api/hackathons/:id` | Authenticated hackathon details |
+| `GET` | `/api/users` | Authenticated, paginated profiles (`search`, `skill`, `experience`) |
+| `GET` | `/api/users/:id` | Authenticated profile |
+| `GET` | `/api/users/:id/avatar` | Authenticated, cached WEBP avatar |
 | `PUT` | `/api/users/profile` | Update profile or avatar |
-| `GET` | `/api/teams` | Paginated teams (`search`, `skill`, `hackathonId`, `memberId`) |
+| `GET` | `/api/teams` | Authenticated, paginated teams (`search`, `skill`, `hackathonId`, `memberId`) |
 | `POST` | `/api/teams` | Create a team |
-| `GET` | `/api/teams/:id` | Team details and members |
+| `GET` | `/api/teams/:id` | Authenticated team details and members |
 | `PUT` | `/api/teams/:id` | Update a team (leader) |
 | `DELETE` | `/api/teams/:id` | Disband a team (leader) |
 | `GET` | `/api/requests` | Received or sent requests |

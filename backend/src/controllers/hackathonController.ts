@@ -5,6 +5,41 @@ import { formatHackathonDetail, formatHackathonSummary } from '../utils/formatte
 import { hackathonSummarySelect } from '../utils/queries';
 import { AuthRequest } from '../middleware/auth';
 
+export async function getUpcomingHackathons(req: Request, res: Response) {
+  try {
+    const { limit } = req.query as unknown as { limit: number };
+    const today = new Date().toISOString().slice(0, 10);
+    const cacheKey = `hackathons_upcoming:${limit}`;
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      return res.status(200).json(cached);
+    }
+
+    const hackathons = await prisma.hackathon.findMany({
+      where: {
+        isActive: true,
+        date: { gte: today },
+      },
+      take: limit,
+      orderBy: { date: 'asc' },
+      select: hackathonSummarySelect,
+    });
+
+    const payload = {
+      success: true,
+      data: {
+        hackathons: hackathons.map(formatHackathonSummary),
+      },
+      message: 'Upcoming hackathons retrieved successfully.',
+    };
+    await cache.set(cacheKey, payload, 60);
+
+    return res.status(200).json(payload);
+  } catch {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch upcoming hackathons.' });
+  }
+}
+
 export async function getHackathons(req: Request, res: Response) {
   try {
     const { search, mode, active, upcoming, tag, page, limit } = req.query as unknown as {

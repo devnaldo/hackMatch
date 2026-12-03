@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { safeNextPath } from '../utils/navigation';
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
 
 const RegisterPage: React.FC = () => {
   const { register, error, loading, clearError } = useAuthStore();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get('next'));
+  const loginLink = `/login?next=${encodeURIComponent(nextPath)}`;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -63,7 +67,7 @@ const RegisterPage: React.FC = () => {
       experience,
     });
 
-    if (success) navigate('/dashboard');
+    if (success) navigate(nextPath, { replace: true });
   };
 
   return (
@@ -177,7 +181,7 @@ const RegisterPage: React.FC = () => {
 
       <p className="mt-6 text-sm text-muted">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-accent-text hover:underline">
+        <Link to={loginLink} className="font-medium text-accent-text hover:underline">
           Sign in
         </Link>
       </p>

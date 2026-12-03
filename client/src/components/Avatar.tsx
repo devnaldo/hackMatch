@@ -1,5 +1,6 @@
-import React from 'react';
-import { getAvatarColor, getAvatarUrl, getInitials } from '../utils/avatarUtils';
+import React, { useEffect, useState } from 'react';
+import { getAvatarColor, getInitials } from '../utils/avatarUtils';
+import { loadAvatar } from '../utils/avatarCache';
 import { User } from '../types';
 
 type AvatarUser = Pick<User, '_id' | 'name'> & Partial<Pick<User, 'hasAvatar' | 'updatedAt'>>;
@@ -11,12 +12,34 @@ interface AvatarProps {
 }
 
 const Avatar: React.FC<AvatarProps> = ({ user, size = 32, className = '' }) => {
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const dimensions = { width: size, height: size, borderRadius: '50%' };
 
-  if (user.hasAvatar) {
+  useEffect(() => {
+    let active = true;
+    setImageUrl(null);
+
+    if (!user.hasAvatar) return () => {
+      active = false;
+    };
+
+    loadAvatar(user._id, user.updatedAt)
+      .then((url) => {
+        if (active) setImageUrl(url);
+      })
+      .catch(() => {
+        if (active) setImageUrl(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user._id, user.hasAvatar, user.updatedAt]);
+
+  if (imageUrl) {
     return (
       <img
-        src={getAvatarUrl({ _id: user._id, hasAvatar: true, updatedAt: user.updatedAt })}
+        src={imageUrl}
         alt=""
         width={size}
         height={size}

@@ -59,7 +59,7 @@ describe('team requests', () => {
     expect(accepted.status).toBe(200);
     expect(accepted.body.data.status).toBe('accepted');
 
-    const team = await request(app).get(`/api/teams/${teamId}`);
+    const team = await request(app).get(`/api/teams/${teamId}`).set('Authorization', `Bearer ${leaderToken}`);
     expect(team.body.data.members.some((member: any) => member._id === applicantId)).toBe(true);
 
     const twice = await request(app)

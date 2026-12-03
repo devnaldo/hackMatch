@@ -96,12 +96,14 @@ api.interceptors.response.use(
 
     if (status === 401) {
       localStorage.removeItem('hackmatch_token');
+      clearApiCache();
       if (
         !window.location.pathname.startsWith('/login') &&
         !window.location.pathname.startsWith('/register') &&
         window.location.pathname !== '/'
       ) {
-        window.location.href = '/login?expired=true';
+        const next = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
+        window.location.href = `/login?expired=true&next=${next}`;
       }
     }
 

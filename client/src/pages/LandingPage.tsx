@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api';
+import { useAuthStore } from '../store/authStore';
 import { HackathonSummary } from '../types';
 import HackathonCard from '../components/HackathonCard';
 
@@ -20,6 +21,8 @@ const STEPS = [
 ];
 
 const LandingPage: React.FC = () => {
+  const { isAuthenticated, initialized } = useAuthStore();
+  const signedIn = isAuthenticated && initialized;
   const [hackathons, setHackathons] = useState<HackathonSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,8 +31,8 @@ const LandingPage: React.FC = () => {
 
     const load = async () => {
       try {
-        const response = await api.get('/hackathons', {
-          params: { upcoming: 'true', limit: 3 },
+        const response = await api.get('/hackathons/upcoming', {
+          params: { limit: 3 },
           cacheTtl: 60000,
         });
         if (!cancelled) setHackathons(response.data.data.hackathons);
@@ -48,22 +51,41 @@ const LandingPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <section className="py-16 sm:py-24">
+      <section className="py-14 sm:py-20">
         <p className="font-mono text-xs uppercase tracking-widest text-accent-text">Hackathon team finder</p>
         <h1 className="mt-4 max-w-2xl text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
           Find your hackathon team.
         </h1>
-        <p className="mt-4 max-w-xl text-base text-muted">
-          Match with teammates by skill, join an open team, or host your own for the next event.
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
+          HackMatch is where hackathon participants show what they bring, find complementary teammates, and
+          build a roster before the event starts.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/teams" className="btn btn-primary">
-            Find a team
-          </Link>
-          <Link to="/teams/create" className="btn btn-secondary">
-            Host a team
-          </Link>
+          {signedIn ? (
+            <>
+              <Link to="/teams" className="btn btn-primary">
+                Find a team
+              </Link>
+              <Link to="/teams/create" className="btn btn-secondary">
+                Host a team
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/register" className="btn btn-primary">
+                Create account
+              </Link>
+              <Link to="/login" className="btn btn-secondary">
+                Sign in
+              </Link>
+            </>
+          )}
         </div>
+        {!signedIn && (
+          <p className="mt-3 text-sm text-muted">
+            Sign in to open event details, browse teams, and view people.
+          </p>
+        )}
       </section>
 
       <section className="border-t border-line py-12" aria-labelledby="how-it-works">
@@ -75,20 +97,29 @@ const LandingPage: React.FC = () => {
             <li key={step.title} className="card p-5">
               <span className="font-mono text-xs text-muted">0{index + 1}</span>
               <h3 className="mt-3 text-sm font-semibold text-fg">{step.title}</h3>
-              <p className="mt-1 text-sm text-muted">{step.copy}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{step.copy}</p>
             </li>
           ))}
         </ol>
       </section>
 
       <section className="border-t border-line py-12" aria-labelledby="upcoming-hackathons">
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="upcoming-hackathons" className="text-lg font-semibold text-fg">
-            Upcoming hackathons
-          </h2>
-          <Link to="/hackathons" className="text-sm font-medium text-accent-text hover:underline">
-            View all
-          </Link>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="upcoming-hackathons" className="text-lg font-semibold text-fg">
+              Upcoming hackathons
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {signedIn
+                ? 'Pick an event, then find a team that fits.'
+                : 'A preview of what is coming up. Sign in to view details and teams.'}
+            </p>
+          </div>
+          {signedIn && (
+            <Link to="/hackathons" className="text-sm font-medium text-accent-text hover:underline">
+              View all
+            </Link>
+          )}
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">

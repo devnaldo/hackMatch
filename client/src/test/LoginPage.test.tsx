@@ -7,6 +7,7 @@ const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 
 vi.mock('../api', () => ({
   default: { post, get: vi.fn(), put: vi.fn(), delete: vi.fn() },
+  clearApiCache: vi.fn(),
 }));
 
 import LoginPage from '../pages/LoginPage';

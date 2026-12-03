@@ -23,10 +23,10 @@
 [data-theme='light'] {
   --app: #fafafa;
   --card: #ffffff;
-  --subtle: #f4f4f5;
-  --line: #e5e7eb;
+  --subtle: #f3f4f6;
+  --line: #e1e5ea;
   --fg: #111827;
-  --muted: #6b7280;
+  --muted: #4b5563;
   --accent: #4f46e5;
   --accent-hover: #4338ca;
   --accent-fg: #ffffff;
@@ -129,7 +129,7 @@
   }
 
   .btn-secondary {
-    background-color: transparent;
+    background-color: var(--card);
     border-color: var(--line);
     color: var(--fg);
   }

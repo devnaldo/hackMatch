@@ -27,37 +27,43 @@ beforeAll(async () => {
 });
 
 describe('users', () => {
+  it('requires authentication for people, profiles, and avatars', async () => {
+    expect((await request(app).get('/api/users')).status).toBe(401);
+    expect((await request(app).get(`/api/users/${userId}`)).status).toBe(401);
+    expect((await request(app).get(`/api/users/${userId}/avatar`)).status).toBe(401);
+  });
+
   it('lists users with pagination and filters, without avatar payloads', async () => {
-    const response = await request(app).get('/api/users?limit=5');
+    const response = await request(app).get('/api/users?limit=5').set('Authorization', `Bearer ${token}`);
     expect(response.status).toBe(200);
     expect(response.body.data.users).toHaveLength(5);
     expect(response.body.data.pagination.limit).toBe(5);
     expect(response.body.data.users[0].avatar).toBeUndefined();
     expect(response.body.data.users[0].email).toBeUndefined();
 
-    const filtered = await request(app).get('/api/users?skill=Flutter&limit=50');
+    const filtered = await request(app).get('/api/users?skill=Flutter&limit=50').set('Authorization', `Bearer ${token}`);
     expect(filtered.status).toBe(200);
     expect(filtered.body.data.users.every((user: any) => user.skills.includes('Flutter'))).toBe(true);
 
-    const searched = await request(app).get('/api/users?search=Priya');
+    const searched = await request(app).get('/api/users?search=Priya').set('Authorization', `Bearer ${token}`);
     expect(searched.body.data.users.some((user: any) => user.name === 'Priya Menon')).toBe(true);
 
-    const available = await request(app).get('/api/users?available=true&experience=advanced&limit=50');
+    const available = await request(app).get('/api/users?available=true&experience=advanced&limit=50').set('Authorization', `Bearer ${token}`);
     expect(available.body.data.users.every((user: any) => user.isAvailable && user.experience === 'advanced')).toBe(true);
   });
 
   it('returns a public profile and validates ids', async () => {
-    const priya = await request(app).get('/api/users?search=Priya');
+    const priya = await request(app).get('/api/users?search=Priya').set('Authorization', `Bearer ${token}`);
     const id = priya.body.data.users[0]._id;
 
-    const response = await request(app).get(`/api/users/${id}`);
+    const response = await request(app).get(`/api/users/${id}`).set('Authorization', `Bearer ${token}`);
     expect(response.status).toBe(200);
     expect(response.body.data.name).toBe('Priya Menon');
     expect(response.body.data.email).toBeUndefined();
     expect(response.body.data.githubUrl).toBeTypeOf('string');
 
-    expect((await request(app).get('/api/users/not-a-uuid')).status).toBe(400);
-    expect((await request(app).get(`/api/users/${RANDOM_ID}`)).status).toBe(404);
+    expect((await request(app).get('/api/users/not-a-uuid').set('Authorization', `Bearer ${token}`)).status).toBe(400);
+    expect((await request(app).get(`/api/users/${RANDOM_ID}`).set('Authorization', `Bearer ${token}`)).status).toBe(404);
   });
 
   it('updates a profile', async () => {
@@ -89,7 +95,7 @@ describe('users', () => {
     expect(response.body.data.hasAvatar).toBe(true);
     expect(response.body.data.avatar).toBeUndefined();
 
-    const image = await request(app).get(`/api/users/${userId}/avatar`);
+    const image = await request(app).get(`/api/users/${userId}/avatar`).set('Authorization', `Bearer ${token}`);
     expect(image.status).toBe(200);
     expect(image.headers['content-type']).toContain('image/webp');
     expect(image.headers['cache-control']).toContain('max-age');
@@ -118,7 +124,7 @@ describe('users', () => {
     expect(removed.status).toBe(200);
     expect(removed.body.data.hasAvatar).toBe(false);
 
-    expect((await request(app).get(`/api/users/${userId}/avatar`)).status).toBe(404);
+    expect((await request(app).get(`/api/users/${userId}/avatar`).set('Authorization', `Bearer ${token}`)).status).toBe(404);
   });
 
   it('requires authentication to update a profile', async () => {
@@ -127,7 +133,7 @@ describe('users', () => {
   });
 
   it('still serves the seeded user list', async () => {
-    const response = await request(app).get(`/api/users?search=${encodeURIComponent('Priya')}`);
+    const response = await request(app).get(`/api/users?search=${encodeURIComponent('Priya')}`).set('Authorization', `Bearer ${token}`);
     expect(response.status).toBe(200);
     expect(response.body.data.users[0].name).toBe('Priya Menon');
     expect(PRIYA_EMAIL).toBe('priya.menon@example.com');

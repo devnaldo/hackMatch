@@ -4,11 +4,15 @@ const PASSWORD = 'Demo1234!';
 const AISHA_EMAIL = 'aisha.rahman@hackmatch.dev';
 const MARCUS_EMAIL = 'marcus.lee@example.com';
 
-async function login(page: Page, email: string) {
-  await page.goto('/login');
+async function signIn(page: Page, email: string) {
   await page.getByLabel(/email address/i).fill(email);
   await page.getByLabel(/^password$/i).fill(PASSWORD);
   await page.getByRole('button', { name: /^sign in$/i }).click();
+}
+
+async function login(page: Page, email: string) {
+  await page.goto('/login');
+  await signIn(page, email);
   await page.waitForURL('**/dashboard');
 }
 
@@ -33,12 +37,29 @@ test('demo user can sign in and sign out', async ({ page }) => {
   await expect(page.getByRole('link', { name: /sign in/i }).first()).toBeVisible();
 });
 
-test('visitor can browse hackathons and open a detail page', async ({ page }) => {
-  await page.goto('/hackathons');
-  await expect(page.getByRole('heading', { name: 'Hackathons' })).toBeVisible();
+test('guest sees public previews but must sign in for app pages', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /find your hackathon team/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'NovaHack 2027' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Teams', exact: true })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'NovaHack 2027' }).first().click();
-  await page.waitForURL(/\/hackathons\/.+/);
+  await page.goto('/teams');
+  await page.waitForURL(/\/login\?next=/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+  await signIn(page, AISHA_EMAIL);
+  await page.waitForURL('**/teams');
+  await expect(page.getByRole('heading', { name: 'Teams' })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('next')).toBeNull();
+});
+
+test('guest opens a hackathon by signing in and returns to its detail page', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'NovaHack 2027' }).click();
+
+  await page.waitForURL(/\/login\?next=/);
+  await signIn(page, AISHA_EMAIL);
+  await page.waitForURL(/\/hackathons\/[0-9a-f-]+/);
   await expect(page.getByRole('heading', { name: 'NovaHack 2027' })).toBeVisible();
   await expect(page.getByRole('link', { name: /find a team for this event/i })).toBeVisible();
 });

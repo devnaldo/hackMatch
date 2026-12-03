@@ -61,6 +61,10 @@ export const paginationQuery = z.object({
   status: z.enum(['open', 'full', 'closed']).optional(),
 });
 
+export const publicHackathonQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(6).default(3),
+});
+
 export const createTeamSchema = z.object({
   teamName: z.string().trim().min(3, 'Team name must be at least 3 characters.').max(60),
   description: z.string().trim().min(10, 'Description must be at least 10 characters.').max(600),
