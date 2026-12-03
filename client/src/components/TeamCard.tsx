@@ -13,16 +13,16 @@ const TeamCard: React.FC<TeamCardProps> = ({ team }) => {
   const isFull = team.memberCount >= team.maxSize;
 
   return (
-    <div className="card flex h-full flex-col p-5">
+    <div className="card card-interactive flex h-full flex-col p-5">
       <div className="flex items-center justify-between gap-3">
-        <span className={`tag ${isFull ? '' : 'text-accent-text'}`}>{isFull ? 'Full' : 'Open'}</span>
+        <span className={`tag ${isFull ? '' : 'border-success bg-success-soft text-success'}`}>{isFull ? 'Full' : 'Open'}</span>
         <span className="flex items-center gap-1.5 font-mono text-xs text-muted">
           <Users size={13} /> {team.memberCount}/{team.maxSize}
         </span>
       </div>
 
       <h2 className="mt-4 text-base font-semibold text-fg">
-        <Link to={`/teams/${team._id}`} className="hover:text-accent-text">
+        <Link to={`/teams/${team._id}`} className="tap-link hover:text-accent-text">
           {team.teamName}
         </Link>
       </h2>
@@ -42,7 +42,7 @@ const TeamCard: React.FC<TeamCardProps> = ({ team }) => {
           {team.leader && <Avatar user={team.leader} size={20} />}
           <span className="truncate">Led by {team.leader?.name || 'Unknown'}</span>
         </span>
-        <Link to={`/teams/${team._id}`} className="text-sm font-medium text-accent-text hover:underline">
+        <Link to={`/teams/${team._id}`} className="tap-link shrink-0 text-sm font-medium text-accent-text hover:underline">
           View team
         </Link>
       </div>

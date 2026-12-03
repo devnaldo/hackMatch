@@ -93,12 +93,14 @@ const CreateTeamPage: React.FC = () => {
           </label>
           <input
             id="team-name"
+            aria-invalid={Boolean(fieldErrors.teamName)}
+            aria-describedby={fieldErrors.teamName ? 'team-name-error' : undefined}
             value={teamName}
             onChange={(event) => setTeamName(event.target.value)}
             className="input"
             placeholder="Neural Sync"
           />
-          {fieldErrors.teamName && <p className="mt-1 text-sm text-danger">{fieldErrors.teamName}</p>}
+          {fieldErrors.teamName && <p id="team-name-error" className="mt-1 text-sm text-danger">{fieldErrors.teamName}</p>}
         </div>
 
         <div>
@@ -107,13 +109,15 @@ const CreateTeamPage: React.FC = () => {
           </label>
           <textarea
             id="team-description"
+            aria-invalid={Boolean(fieldErrors.description)}
+            aria-describedby={fieldErrors.description ? 'team-description-error' : undefined}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             maxLength={600}
             className="input"
             placeholder="What are you building, and who do you need?"
           />
-          {fieldErrors.description && <p className="mt-1 text-sm text-danger">{fieldErrors.description}</p>}
+          {fieldErrors.description && <p id="team-description-error" className="mt-1 text-sm text-danger">{fieldErrors.description}</p>}
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -123,6 +127,8 @@ const CreateTeamPage: React.FC = () => {
             </label>
             <input
               id="team-size"
+              aria-invalid={Boolean(fieldErrors.maxSize)}
+              aria-describedby={fieldErrors.maxSize ? 'team-size-error' : undefined}
               type="number"
               min={2}
               max={8}
@@ -130,7 +136,7 @@ const CreateTeamPage: React.FC = () => {
               onChange={(event) => setMaxSize(Number(event.target.value))}
               className="input"
             />
-            {fieldErrors.maxSize && <p className="mt-1 text-sm text-danger">{fieldErrors.maxSize}</p>}
+            {fieldErrors.maxSize && <p id="team-size-error" className="mt-1 text-sm text-danger">{fieldErrors.maxSize}</p>}
           </div>
 
           <div>

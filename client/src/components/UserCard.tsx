@@ -10,7 +10,7 @@ interface UserCardProps {
 
 const UserCard: React.FC<UserCardProps> = ({ user }) => {
   return (
-    <div className="card flex h-full flex-col p-5">
+    <div className="card card-interactive flex h-full flex-col p-5">
       <div className="flex items-center gap-3">
         <Avatar user={user} size={40} />
         <div className="min-w-0">

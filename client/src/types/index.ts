@@ -33,6 +33,11 @@ export interface HackathonSummary {
   isActive: boolean;
 }
 
+export type PublicHackathon = Pick<
+  HackathonSummary,
+  '_id' | 'title' | 'date' | 'registrationDeadline' | 'location' | 'tags'
+>;
+
 export interface Hackathon extends HackathonSummary {
   registrationLink?: string;
   rules?: string;

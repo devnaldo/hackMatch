@@ -19,6 +19,9 @@ const TeamDetailPage: React.FC = () => {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [requestError, setRequestError] = useState('');
+  const [myRequestStatus, setMyRequestStatus] = useState<string | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [statusError, setStatusError] = useState(false);
 
   const loadTeam = useCallback(async () => {
     const response = await api.get(`/teams/${id}`, { cacheTtl: 15000 });
@@ -55,6 +58,27 @@ const TeamDetailPage: React.FC = () => {
   const isMember = Boolean(user && team?.members.some((member) => member._id === user._id));
   const isFull = Boolean(team && team.memberCount >= team.maxSize);
 
+  const loadMyRequest = useCallback(async () => {
+    if (!team || !user || isLeader || isMember) {
+      setStatusLoading(false);
+      return;
+    }
+    setStatusLoading(true);
+    setStatusError(false);
+    try {
+      const response = await api.get(`/requests/team/${team._id}/mine`);
+      setMyRequestStatus(response.data.data.status);
+    } catch {
+      setStatusError(true);
+    } finally {
+      setStatusLoading(false);
+    }
+  }, [team, user, isLeader, isMember]);
+
+  useEffect(() => {
+    loadMyRequest();
+  }, [loadMyRequest]);
+
   const loadRequests = useCallback(async () => {
     if (!team || !isLeader) {
       setRequests([]);
@@ -80,6 +104,7 @@ const TeamDetailPage: React.FC = () => {
     try {
       await api.post('/requests', { teamId: team._id, message: message.trim() || undefined });
       setMessage('');
+      setMyRequestStatus('pending');
       toast('Join request sent to the team leader.', 'success');
     } catch (submitError) {
       setRequestError(errorMessage(submitError, 'Could not send that request.'));
@@ -211,6 +236,19 @@ const TeamDetailPage: React.FC = () => {
               </Link>{' '}
               to send a join request.
             </p>
+          ) : statusLoading ? (
+            <p className="mt-3 text-sm text-muted" role="status">Checking your request status…</p>
+          ) : statusError ? (
+            <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm text-danger">
+              Could not check your request status.
+              <button type="button" onClick={loadMyRequest} className="btn btn-secondary">Retry</button>
+            </div>
+          ) : myRequestStatus === 'pending' ? (
+            <button type="button" disabled className="btn btn-secondary mt-4">Request pending</button>
+          ) : myRequestStatus === 'rejected' ? (
+            <p className="mt-3 text-sm text-muted">Declined. The team leader did not accept your request.</p>
+          ) : myRequestStatus === 'accepted' ? (
+            <p className="mt-3 text-sm text-muted">You are a member. Refresh the page to see the updated roster.</p>
           ) : isFull ? (
             <p className="mt-2 text-sm text-muted">This team is full.</p>
           ) : team.status !== 'open' ? (

@@ -107,7 +107,7 @@ const ProfilePage: React.FC = () => {
       <p className="mt-1 text-sm text-muted">This is what teammates see when they search for you.</p>
 
       {error && (
-        <p role="alert" className="mt-6 rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger">
+        <p id="profile-error" role="alert" className="mt-6 rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -173,7 +173,7 @@ const ProfilePage: React.FC = () => {
             <label htmlFor="profile-name" className="label">
               Full name
             </label>
-            <input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} className="input" />
+            <input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} className="input" aria-invalid={error.includes('Name')} aria-describedby={error.includes('Name') ? 'profile-error' : undefined} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -183,6 +183,8 @@ const ProfilePage: React.FC = () => {
               </label>
               <input
                 id="profile-college"
+                aria-invalid={error.includes('College')}
+                aria-describedby={error.includes('College') ? 'profile-error' : undefined}
                 value={college}
                 onChange={(event) => setCollege(event.target.value)}
                 className="input"

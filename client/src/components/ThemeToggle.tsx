@@ -35,7 +35,7 @@ const ThemeToggle: React.FC = () => {
     <button
       type="button"
       onClick={toggle}
-      className="btn btn-secondary !h-9 !w-9 !px-0"
+      className="btn btn-secondary !h-11 !w-11 !px-0"
       aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
       title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
     >

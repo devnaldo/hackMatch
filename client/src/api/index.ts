@@ -5,6 +5,11 @@ export const API_BASE_URL =
   import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000' : window.location.origin);
 
 const requestCache = new Map<string, { data: unknown; expires: number }>();
+let onSessionExpired: (() => void) | null = null;
+
+export function setSessionExpiryHandler(handler: () => void): void {
+  onSessionExpired = handler;
+}
 
 interface CacheableConfig extends AxiosRequestConfig {
   cacheTtl?: number;
@@ -94,17 +99,11 @@ api.interceptors.response.use(
       useServerStore.getState().setWaking(true);
     }
 
-    if (status === 401) {
-      localStorage.removeItem('hackmatch_token');
-      clearApiCache();
-      if (
-        !window.location.pathname.startsWith('/login') &&
-        !window.location.pathname.startsWith('/register') &&
-        window.location.pathname !== '/'
-      ) {
-        const next = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
-        window.location.href = `/login?expired=true&next=${next}`;
-      }
+    if (
+      status === 401 &&
+      error.config?.headers?.Authorization === `Bearer ${localStorage.getItem('hackmatch_token')}`
+    ) {
+      onSessionExpired?.();
     }
 
     return Promise.reject(error);

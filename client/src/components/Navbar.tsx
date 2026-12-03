@@ -18,6 +18,7 @@ const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,6 +37,26 @@ const Navbar: React.FC = () => {
     setMenuOpen(false);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (menuOpen) menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [menuOpen]);
+
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') || []);
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    const next = (current + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+    if (items[next]) {
+      event.preventDefault();
+      items[next].focus();
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -46,7 +67,7 @@ const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-card">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to={signedIn ? '/dashboard' : '/'} aria-label="HackMatch home">
+        <Link to={signedIn ? '/dashboard' : '/'} aria-label="HackMatch home" className="tap-link">
           <BrandMark />
         </Link>
 
@@ -55,7 +76,7 @@ const Navbar: React.FC = () => {
             <Link
               key={link.to}
               to={link.to}
-              className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
+              className={`tap-link rounded-lg px-3 text-sm transition-colors ${
                 isActive(link.to) ? 'bg-subtle font-medium text-fg' : 'text-muted hover:text-fg'
               }`}
             >
@@ -67,13 +88,15 @@ const Navbar: React.FC = () => {
         <div className="hidden items-center gap-2 md:flex">
           <ThemeToggle />
           {signedIn && user ? (
-            <div className="relative" ref={menuRef}>
+            <div className="relative" ref={menuRef} onKeyDown={onMenuKeyDown}>
               <button
+                ref={menuButtonRef}
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
-                className="flex items-center gap-2 rounded-lg border border-line p-1 pr-2 text-sm hover:bg-subtle"
+                className="flex min-h-11 items-center gap-2 rounded-lg border border-line p-1 pr-2 text-sm hover:bg-subtle"
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
+                aria-controls="account-menu"
                 aria-label="Account menu"
               >
                 <Avatar user={user} size={26} />
@@ -84,6 +107,7 @@ const Navbar: React.FC = () => {
               {menuOpen && (
                 <div
                   role="menu"
+                  id="account-menu"
                   className="card absolute right-0 mt-2 w-48 overflow-hidden p-1"
                 >
                   <div className="px-3 py-2">
@@ -93,14 +117,14 @@ const Navbar: React.FC = () => {
                   <Link
                     to="/dashboard"
                     role="menuitem"
-                    className="block rounded-lg px-3 py-2 text-sm text-muted hover:bg-subtle hover:text-fg"
+                    className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-muted hover:bg-subtle hover:text-fg"
                   >
                     Dashboard
                   </Link>
                   <Link
                     to="/profile"
                     role="menuitem"
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted hover:bg-subtle hover:text-fg"
+                    className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted hover:bg-subtle hover:text-fg"
                   >
                     <UserRound size={14} /> Profile
                   </Link>
@@ -108,7 +132,7 @@ const Navbar: React.FC = () => {
                     type="button"
                     role="menuitem"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-subtle hover:text-fg"
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-subtle hover:text-fg"
                   >
                     <LogOut size={14} /> Log out
                   </button>
@@ -132,9 +156,10 @@ const Navbar: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
-            className="btn btn-secondary !h-9 !w-9 !px-0"
+            className="btn btn-secondary !h-11 !w-11 !px-0"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
           >
             {mobileOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
@@ -142,13 +167,15 @@ const Navbar: React.FC = () => {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-line bg-card px-4 py-3 md:hidden">
+        <div id="mobile-menu" className="border-t border-line bg-card px-4 py-3 md:hidden" onKeyDown={(event) => {
+          if (event.key === 'Escape') setMobileOpen(false);
+        }}>
           <nav className="space-y-1" aria-label="Mobile">
             {(signedIn ? NAV_LINKS : []).map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
-                className={`block rounded-lg px-3 py-2 text-sm ${
+                className={`flex min-h-11 items-center rounded-lg px-3 py-2 text-sm ${
                   isActive(link.to) ? 'bg-subtle font-medium text-fg' : 'text-muted'
                 }`}
               >
@@ -157,16 +184,16 @@ const Navbar: React.FC = () => {
             ))}
             {signedIn && user ? (
               <>
-                <Link to="/dashboard" className="block rounded-lg px-3 py-2 text-sm text-muted">
+                <Link to="/dashboard" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-muted">
                   Dashboard
                 </Link>
-                <Link to="/profile" className="block rounded-lg px-3 py-2 text-sm text-muted">
+                <Link to="/profile" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-muted">
                   Profile
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="block w-full rounded-lg px-3 py-2 text-left text-sm text-muted"
+                  className="flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-left text-sm text-muted"
                 >
                   Log out
                 </button>

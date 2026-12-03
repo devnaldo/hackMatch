@@ -46,7 +46,7 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, onRespond }) => {
             type="button"
             onClick={() => respond('accept')}
             disabled={pending !== null}
-            className="btn btn-primary !h-8 !px-3 !text-xs"
+            className="btn btn-primary !px-3"
           >
             {pending === 'accept' ? 'Accepting…' : 'Accept'}
           </button>
@@ -54,7 +54,7 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, onRespond }) => {
             type="button"
             onClick={() => respond('reject')}
             disabled={pending !== null}
-            className="btn btn-secondary !h-8 !px-3 !text-xs"
+            className="btn btn-secondary !px-3"
           >
             {pending === 'reject' ? 'Declining…' : 'Decline'}
           </button>
