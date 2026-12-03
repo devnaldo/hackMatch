@@ -2,7 +2,8 @@ import { Request, Response } from 'express';
 import { prisma } from '../config/db';
 import { cache } from '../config/cache';
 import { formatHackathonDetail, formatHackathonSummary } from '../utils/formatters';
-import { hackathonSummarySelect } from '../utils/queries';
+import { hackathonSummarySelect, publicHackathonSelect } from '../utils/queries';
+import { parseJsonArray } from '../utils/formatters';
 import { AuthRequest } from '../middleware/auth';
 
 export async function getUpcomingHackathons(req: Request, res: Response) {
@@ -22,13 +23,20 @@ export async function getUpcomingHackathons(req: Request, res: Response) {
       },
       take: limit,
       orderBy: { date: 'asc' },
-      select: hackathonSummarySelect,
+      select: publicHackathonSelect,
     });
 
     const payload = {
       success: true,
       data: {
-        hackathons: hackathons.map(formatHackathonSummary),
+        hackathons: hackathons.map((hackathon) => ({
+          _id: hackathon.id,
+          title: hackathon.title,
+          date: hackathon.date,
+          registrationDeadline: hackathon.registrationDeadline,
+          location: hackathon.location,
+          tags: parseJsonArray(hackathon.tags),
+        })),
       },
       message: 'Upcoming hackathons retrieved successfully.',
     };

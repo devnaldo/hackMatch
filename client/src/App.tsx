@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter as Router, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 import Navbar from './components/Navbar';
 import ServerStatusBanner from './components/ServerStatusBanner';
@@ -20,6 +20,17 @@ const TeamDetailPage = lazy(() => import('./pages/TeamDetailPage'));
 const CreateTeamPage = lazy(() => import('./pages/CreateTeamPage'));
 const PeoplePage = lazy(() => import('./pages/PeoplePage'));
 
+const SessionExpiryRedirect: React.FC = () => {
+  const expiredPath = useAuthStore((state) => state.expiredPath);
+  const location = useLocation();
+
+  if (expiredPath && location.pathname !== '/login') {
+    return <Navigate to={`/login?expired=true&next=${encodeURIComponent(expiredPath)}`} replace />;
+  }
+
+  return null;
+};
+
 const App: React.FC = () => {
   const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser);
 
@@ -30,6 +41,7 @@ const App: React.FC = () => {
   return (
     <Router>
       <div className="flex min-h-screen flex-col bg-app text-fg">
+        <SessionExpiryRedirect />
         <ServerStatusBanner />
         <Navbar />
         <Toaster />

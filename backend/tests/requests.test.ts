@@ -30,6 +30,16 @@ beforeAll(async () => {
 });
 
 describe('team requests', () => {
+  it('limits personal status to the authenticated applicant', async () => {
+    expect((await request(app).get(`/api/requests/team/${teamId}/mine`)).status).toBe(401);
+    const empty = await request(app).get(`/api/requests/team/${teamId}/mine`).set('Authorization', `Bearer ${applicantToken}`);
+    expect(empty.status).toBe(200);
+    expect(empty.body.data.status).toBeNull();
+    expect(empty.body.data.sender).toBeUndefined();
+    expect((await request(app).get('/api/requests/team/not-a-uuid/mine').set('Authorization', `Bearer ${applicantToken}`)).status).toBe(400);
+    expect((await request(app).get('/api/requests/team/99999999-9999-4999-8999-999999999999/mine').set('Authorization', `Bearer ${applicantToken}`)).status).toBe(404);
+  });
+
   it('walks the core journey: sign up, create team, request to join, accept', async () => {
     const created = await request(app)
       .post('/api/requests')
@@ -39,6 +49,10 @@ describe('team requests', () => {
     expect(created.body.data.status).toBe('pending');
     expect(created.body.data.type).toBe('join_request');
     requestId = created.body.data._id;
+    const pending = await request(app).get(`/api/requests/team/${teamId}/mine`).set('Authorization', `Bearer ${applicantToken}`);
+    expect(pending.body.data.status).toBe('pending');
+    const otherUser = await request(app).get(`/api/requests/team/${teamId}/mine`).set('Authorization', `Bearer ${leaderToken}`);
+    expect(otherUser.body.data.status).toBeNull();
 
     const received = await request(app)
       .get('/api/requests?direction=received&status=pending')
@@ -58,6 +72,8 @@ describe('team requests', () => {
       .send({ action: 'accept' });
     expect(accepted.status).toBe(200);
     expect(accepted.body.data.status).toBe('accepted');
+    const own = await request(app).get(`/api/requests/team/${teamId}/mine`).set('Authorization', `Bearer ${applicantToken}`);
+    expect(own.body.data.status).toBe('accepted');
 
     const team = await request(app).get(`/api/teams/${teamId}`).set('Authorization', `Bearer ${leaderToken}`);
     expect(team.body.data.members.some((member: any) => member._id === applicantId)).toBe(true);
@@ -67,6 +83,26 @@ describe('team requests', () => {
       .set('Authorization', `Bearer ${leaderToken}`)
       .send({ action: 'accept' });
     expect(twice.status).toBe(400);
+  });
+
+  it('shows declined status to the applicant on later visits', async () => {
+    const team = await request(app)
+      .post('/api/teams')
+      .set('Authorization', `Bearer ${leaderToken}`)
+      .send({ teamName: 'Decline Test Team', description: 'A team for testing declined applications.' });
+    const id = team.body.data._id;
+    const join = await request(app)
+      .post('/api/requests')
+      .set('Authorization', `Bearer ${applicantToken}`)
+      .send({ teamId: id });
+    expect(join.status).toBe(201);
+    const declined = await request(app)
+      .put(`/api/requests/${join.body.data._id}/respond`)
+      .set('Authorization', `Bearer ${leaderToken}`)
+      .send({ action: 'reject' });
+    expect(declined.status).toBe(200);
+    const own = await request(app).get(`/api/requests/team/${id}/mine`).set('Authorization', `Bearer ${applicantToken}`);
+    expect(own.body.data.status).toBe('rejected');
   });
 
   it('rejects duplicate, self and invalid requests', async () => {

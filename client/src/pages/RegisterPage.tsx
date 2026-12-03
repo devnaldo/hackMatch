@@ -88,13 +88,15 @@ const RegisterPage: React.FC = () => {
           </label>
           <input
             id="name"
+            aria-invalid={Boolean(fieldErrors.name)}
+            aria-describedby={fieldErrors.name ? 'register-name-error' : undefined}
             value={name}
             onChange={(event) => setName(event.target.value)}
             autoComplete="name"
             className="input"
             placeholder="Priya Menon"
           />
-          {fieldErrors.name && <p className="mt-1 text-sm text-danger">{fieldErrors.name}</p>}
+          {fieldErrors.name && <p id="register-name-error" className="mt-1 text-sm text-danger">{fieldErrors.name}</p>}
         </div>
 
         <div>
@@ -104,13 +106,15 @@ const RegisterPage: React.FC = () => {
           <input
             id="email"
             type="email"
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             autoComplete="email"
             className="input"
             placeholder="you@college.edu"
           />
-          {fieldErrors.email && <p className="mt-1 text-sm text-danger">{fieldErrors.email}</p>}
+          {fieldErrors.email && <p id="register-email-error" className="mt-1 text-sm text-danger">{fieldErrors.email}</p>}
         </div>
 
         <div>
@@ -120,13 +124,15 @@ const RegisterPage: React.FC = () => {
           <input
             id="password"
             type="password"
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
             className="input"
             placeholder="At least 8 characters, one number"
           />
-          {fieldErrors.password && <p className="mt-1 text-sm text-danger">{fieldErrors.password}</p>}
+          {fieldErrors.password && <p id="register-password-error" className="mt-1 text-sm text-danger">{fieldErrors.password}</p>}
         </div>
 
         <div>
@@ -135,12 +141,14 @@ const RegisterPage: React.FC = () => {
           </label>
           <input
             id="college"
+            aria-invalid={Boolean(fieldErrors.college)}
+            aria-describedby={fieldErrors.college ? 'register-college-error' : undefined}
             value={college}
             onChange={(event) => setCollege(event.target.value)}
             className="input"
             placeholder="MIT"
           />
-          {fieldErrors.college && <p className="mt-1 text-sm text-danger">{fieldErrors.college}</p>}
+          {fieldErrors.college && <p id="register-college-error" className="mt-1 text-sm text-danger">{fieldErrors.college}</p>}
         </div>
 
         <div>

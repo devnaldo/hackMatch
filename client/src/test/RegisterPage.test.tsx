@@ -8,6 +8,7 @@ const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 vi.mock('../api', () => ({
   default: { post, get: vi.fn(), put: vi.fn(), delete: vi.fn() },
   clearApiCache: vi.fn(),
+  setSessionExpiryHandler: vi.fn(),
 }));
 
 import RegisterPage from '../pages/RegisterPage';

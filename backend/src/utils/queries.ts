@@ -36,6 +36,15 @@ export const hackathonSummarySelect = {
   isActive: true,
 } as const;
 
+export const publicHackathonSelect = {
+  id: true,
+  title: true,
+  date: true,
+  registrationDeadline: true,
+  location: true,
+  tags: true,
+} as const;
+
 export const teamInclude = {
   leader: { select: userSummarySelect },
   members: { select: { user: { select: userSummarySelect } } },

@@ -104,6 +104,31 @@ export async function getUserRequests(req: AuthRequest, res: Response) {
   }
 }
 
+export async function getMyTeamRequest(req: AuthRequest, res: Response) {
+  try {
+    const userId = req.user?.id;
+    const { teamId } = req.params;
+    const team = await prisma.team.findUnique({ where: { id: teamId }, select: { id: true } });
+    if (!team) {
+      return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
+    }
+
+    const request = await prisma.teamRequest.findFirst({
+      where: { teamId, senderId: userId, type: 'join_request' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: { status: true },
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: { status: request?.status || null },
+      message: 'Your join request status retrieved.',
+    });
+  } catch {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch your join request.' });
+  }
+}
+
 export async function getTeamRequests(req: AuthRequest, res: Response) {
   try {
     const userId = req.user?.id;

@@ -4,67 +4,88 @@ import api from '../api';
 import { useAuthStore } from '../store/authStore';
 import { HackathonSummary, TeamRequest, TeamSummary } from '../types';
 import { toast } from '../store/toastStore';
-import { errorMessage } from '../utils/format';
+import { errorMessage, formatDate } from '../utils/format';
 import TeamCard from '../components/TeamCard';
 import RequestCard from '../components/RequestCard';
 import EmptyState from '../components/EmptyState';
+
+const SectionSkeleton: React.FC = () => (
+  <div className="card mt-4 space-y-3 p-5" role="status" aria-label="Loading section">
+    <div className="skeleton h-4 w-1/3" />
+    <div className="skeleton h-4 w-2/3" />
+  </div>
+);
+
+const SectionError: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
+  <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 p-4" role="alert">
+    <p className="text-sm text-danger">{message}</p>
+    <button type="button" className="btn btn-secondary" onClick={onRetry}>Retry</button>
+  </div>
+);
 
 const DashboardPage: React.FC = () => {
   const { user } = useAuthStore();
   const [teams, setTeams] = useState<TeamSummary[]>([]);
   const [requests, setRequests] = useState<TeamRequest[]>([]);
   const [hackathons, setHackathons] = useState<HackathonSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState({ teams: true, requests: true, hackathons: true });
+  const [errors, setErrors] = useState({ teams: '', requests: '', hackathons: '' });
 
-  const load = useCallback(async () => {
+  const loadTeams = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
+    setLoading((current) => ({ ...current, teams: true }));
+    setErrors((current) => ({ ...current, teams: '' }));
     try {
-      const [teamResponse, requestResponse, hackathonResponse] = await Promise.all([
-        api.get('/teams', { params: { memberId: user._id, limit: 6 } }),
-        api.get('/requests', { params: { direction: 'received', status: 'pending' } }),
-        api.get('/hackathons', { params: { upcoming: 'true', limit: 3 }, cacheTtl: 60000 }),
-      ]);
-      setTeams(teamResponse.data.data.teams);
-      setRequests(requestResponse.data.data);
-      setHackathons(hackathonResponse.data.data.hackathons);
-    } catch (error) {
-      toast(errorMessage(error, 'Could not load your dashboard.'), 'error');
+      const response = await api.get('/teams', { params: { memberId: user._id, limit: 6 } });
+      setTeams(response.data.data.teams);
+    } catch {
+      setErrors((current) => ({ ...current, teams: 'Could not load your teams.' }));
     } finally {
-      setLoading(false);
+      setLoading((current) => ({ ...current, teams: false }));
     }
   }, [user]);
 
+  const loadRequests = useCallback(async () => {
+    setLoading((current) => ({ ...current, requests: true }));
+    setErrors((current) => ({ ...current, requests: '' }));
+    try {
+      const response = await api.get('/requests', { params: { direction: 'received', status: 'pending' } });
+      setRequests(response.data.data);
+    } catch {
+      setErrors((current) => ({ ...current, requests: 'Could not load join requests.' }));
+    } finally {
+      setLoading((current) => ({ ...current, requests: false }));
+    }
+  }, []);
+
+  const loadHackathons = useCallback(async () => {
+    setLoading((current) => ({ ...current, hackathons: true }));
+    setErrors((current) => ({ ...current, hackathons: '' }));
+    try {
+      const response = await api.get('/hackathons', { params: { upcoming: 'true', limit: 3 }, cacheTtl: 60000 });
+      setHackathons(response.data.data.hackathons);
+    } catch {
+      setErrors((current) => ({ ...current, hackathons: 'Could not load upcoming hackathons.' }));
+    } finally {
+      setLoading((current) => ({ ...current, hackathons: false }));
+    }
+  }, []);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    loadTeams();
+    loadRequests();
+    loadHackathons();
+  }, [loadTeams, loadRequests, loadHackathons]);
 
   const respond = async (requestId: string, action: 'accept' | 'reject') => {
     try {
       await api.put(`/requests/${requestId}/respond`, { action });
       toast(action === 'accept' ? 'Teammate added to your team.' : 'Request declined.', 'success');
-      await load();
+      await Promise.all([loadRequests(), loadTeams()]);
     } catch (error) {
       toast(errorMessage(error, 'Could not respond to that request.'), 'error');
     }
   };
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="skeleton h-7 w-40" />
-        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="card p-5">
-              <div className="skeleton h-4 w-16" />
-              <div className="mt-4 skeleton h-5 w-3/4" />
-              <div className="mt-2 skeleton h-3 w-full" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6">
@@ -75,12 +96,16 @@ const DashboardPage: React.FC = () => {
           <h2 id="your-teams" className="text-lg font-semibold text-fg">
             Your teams
           </h2>
-          <Link to="/teams/create" className="text-sm font-medium text-accent-text hover:underline">
+          <Link to="/teams/create" className="tap-link text-sm font-medium text-accent-text hover:underline">
             Host a team
           </Link>
         </div>
 
-        {teams.length === 0 ? (
+        {errors.teams ? (
+          <SectionError message={errors.teams} onRetry={loadTeams} />
+        ) : loading.teams ? (
+          <SectionSkeleton />
+        ) : teams.length === 0 ? (
           <div className="mt-4">
             <EmptyState
               title="You are not on a team yet"
@@ -105,7 +130,11 @@ const DashboardPage: React.FC = () => {
         <h2 id="join-requests" className="text-lg font-semibold text-fg">
           Join requests
         </h2>
-        {requests.length === 0 ? (
+        {errors.requests ? (
+          <SectionError message={errors.requests} onRetry={loadRequests} />
+        ) : loading.requests ? (
+          <SectionSkeleton />
+        ) : requests.length === 0 ? (
           <p className="mt-3 text-sm text-muted">No pending join requests.</p>
         ) : (
           <div className="mt-4 space-y-3">
@@ -121,11 +150,15 @@ const DashboardPage: React.FC = () => {
           <h2 id="upcoming-events" className="text-lg font-semibold text-fg">
             Upcoming hackathons
           </h2>
-          <Link to="/hackathons" className="text-sm font-medium text-accent-text hover:underline">
+          <Link to="/hackathons" className="tap-link text-sm font-medium text-accent-text hover:underline">
             View all
           </Link>
         </div>
-        {hackathons.length === 0 ? (
+        {errors.hackathons ? (
+          <SectionError message={errors.hackathons} onRetry={loadHackathons} />
+        ) : loading.hackathons ? (
+          <SectionSkeleton />
+        ) : hackathons.length === 0 ? (
           <p className="mt-3 text-sm text-muted">No upcoming hackathons have been listed yet.</p>
         ) : (
           <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-card">
@@ -136,7 +169,7 @@ const DashboardPage: React.FC = () => {
                   className="flex flex-col gap-1 px-5 py-4 transition-colors hover:bg-subtle sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="text-sm font-medium text-fg">{hackathon.title}</span>
-                  <span className="font-mono text-xs text-muted">{hackathon.date}</span>
+                  <span className="font-mono text-xs text-muted">{formatDate(hackathon.date)}</span>
                 </Link>
               </li>
             ))}

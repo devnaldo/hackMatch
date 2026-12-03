@@ -7,6 +7,7 @@ const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('../api', () => ({
   default: { get },
   clearApiCache: vi.fn(),
+  setSessionExpiryHandler: vi.fn(),
   API_BASE_URL: 'http://localhost:5000',
 }));
 
@@ -17,16 +18,10 @@ const hackathon = {
   _id: '22222222-2222-4222-8222-222222222221',
   id: '22222222-2222-4222-8222-222222222221',
   title: 'NovaHack 2027',
-  organizer: 'Nova Labs',
-  description: 'A 48-hour sprint.',
   date: '2027-02-12',
   registrationDeadline: '2027-02-05',
   location: 'Online',
-  mode: 'online',
-  prizePool: '$40,000',
-  teamSize: { min: 2, max: 4 },
   tags: ['AI', 'Web'],
-  isActive: true,
 };
 
 beforeEach(() => {
@@ -56,6 +51,8 @@ describe('LandingPage', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('link', { name: 'Teams' })).not.toBeInTheDocument();
     expect(await screen.findByText('NovaHack 2027')).toBeInTheDocument();
+    expect(screen.getByText('Registration closes Feb 5, 2027')).toBeInTheDocument();
+    expect(screen.queryByText(/\$40,000/)).not.toBeInTheDocument();
   });
 
   it('shows the three how-it-works steps and no invented social proof', async () => {

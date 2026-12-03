@@ -2,22 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, MapPin } from 'lucide-react';
 import { HackathonSummary } from '../types';
+import { formatDate } from '../utils/format';
 
 interface HackathonCardProps {
   hackathon: HackathonSummary;
 }
 
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
 const HackathonCard: React.FC<HackathonCardProps> = ({ hackathon }) => {
   return (
-    <Link to={`/hackathons/${hackathon._id}`} className="card flex h-full flex-col p-5 transition-colors hover:border-accent">
+    <Link to={`/hackathons/${hackathon._id}`} className="card card-interactive flex h-full flex-col p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="tag capitalize">{hackathon.mode}</span>
         <span className="font-mono text-xs text-muted">Teams of {hackathon.teamSize.min}–{hackathon.teamSize.max}</span>

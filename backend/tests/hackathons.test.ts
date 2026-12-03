@@ -68,11 +68,15 @@ describe('hackathons', () => {
     expect(response.body.data.hackathons).toHaveLength(3);
     expect(response.body.data.hackathons[0].rules).toBeUndefined();
     expect(response.body.data.hackathons[0].registrationLink).toBeUndefined();
+    expect(response.body.data.hackathons[0].description).toBeUndefined();
+    expect(response.body.data.hackathons[0].prizePool).toBeUndefined();
 
     const today = new Date().toISOString().slice(0, 10);
     for (const hackathon of response.body.data.hackathons) {
       expect(hackathon.date >= today).toBe(true);
-      expect(hackathon.isActive).toBe(true);
+      expect(Object.keys(hackathon).sort()).toEqual([
+        '_id', 'title', 'date', 'registrationDeadline', 'location', 'tags',
+      ].sort());
     }
   });
 

@@ -4,7 +4,7 @@ import { useAuthStore } from '../store/authStore';
 import { safeNextPath } from '../utils/navigation';
 
 const LoginPage: React.FC = () => {
-  const { login, error, loading, clearError } = useAuthStore();
+  const { login, error, loading, clearError, expiredPath } = useAuthStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -46,9 +46,9 @@ const LoginPage: React.FC = () => {
         {nextPath === '/dashboard' ? 'Find your next hackathon team.' : 'Sign in to continue where you left off.'}
       </p>
 
-      {searchParams.get('expired') === 'true' && (
+      {(searchParams.get('expired') === 'true' || expiredPath !== null) && (
         <p className="mt-4 rounded-lg border border-line bg-subtle p-3 text-sm text-muted">
-          Your session expired. Sign in again.
+          Session expired, please sign in again.
         </p>
       )}
 
@@ -66,6 +66,8 @@ const LoginPage: React.FC = () => {
           <input
             id="email"
             type="email"
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
             value={email}
             onChange={(event) => {
               setEmail(event.target.value);
@@ -75,7 +77,7 @@ const LoginPage: React.FC = () => {
             className="input"
             placeholder="you@college.edu"
           />
-          {fieldErrors.email && <p className="mt-1 text-sm text-danger">{fieldErrors.email}</p>}
+          {fieldErrors.email && <p id="login-email-error" className="mt-1 text-sm text-danger">{fieldErrors.email}</p>}
         </div>
 
         <div>
@@ -85,6 +87,8 @@ const LoginPage: React.FC = () => {
           <input
             id="password"
             type="password"
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
@@ -94,7 +98,7 @@ const LoginPage: React.FC = () => {
             className="input"
             placeholder="••••••••"
           />
-          {fieldErrors.password && <p className="mt-1 text-sm text-danger">{fieldErrors.password}</p>}
+          {fieldErrors.password && <p id="login-password-error" className="mt-1 text-sm text-danger">{fieldErrors.password}</p>}
         </div>
 
         <button type="submit" disabled={loading} className="btn btn-primary w-full">

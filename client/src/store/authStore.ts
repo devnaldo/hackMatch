@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import api, { clearApiCache } from '../api';
+import api, { clearApiCache, setSessionExpiryHandler } from '../api';
 import { clearAvatarCache } from '../utils/avatarCache';
+import { toast } from './toastStore';
 import { ApiResponse, User } from '../types';
 
 export type ProfileUpdate = Partial<User> & { avatar?: string | null; password?: string };
@@ -12,6 +13,8 @@ interface AuthState {
   initialized: boolean;
   loading: boolean;
   error: string | null;
+  expiredPath: string | null;
+  expireSession: () => void;
   login: (email: string, password: string) => Promise<boolean>;
   register: (data: ProfileUpdate) => Promise<boolean>;
   logout: () => void;
@@ -27,6 +30,25 @@ export const useAuthStore = create<AuthState>((set) => ({
   initialized: false,
   loading: false,
   error: null,
+  expiredPath: null,
+
+  expireSession: () => {
+    if (!localStorage.getItem('hackmatch_token')) return;
+    const path = `${window.location.pathname}${window.location.search}`;
+    localStorage.removeItem('hackmatch_token');
+    clearApiCache();
+    clearAvatarCache();
+    set({
+      token: null,
+      user: null,
+      isAuthenticated: false,
+      initialized: true,
+      loading: false,
+      expiredPath: path.startsWith('/login') || path.startsWith('/register') ? '/dashboard' : path,
+      error: null,
+    });
+    toast('Session expired, please sign in again', 'error');
+  },
 
   login: async (email, password) => {
     set({ loading: true, error: null });
@@ -42,6 +64,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         initialized: true,
         loading: false,
         error: null,
+        expiredPath: null,
       });
       return true;
     } catch (err) {
@@ -67,6 +90,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         initialized: true,
         loading: false,
         error: null,
+        expiredPath: null,
       });
       return true;
     } catch (err) {
@@ -88,6 +112,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       initialized: true,
       loading: false,
       error: null,
+      expiredPath: null,
     });
   },
 
@@ -108,17 +133,15 @@ export const useAuthStore = create<AuthState>((set) => ({
         loading: false,
       });
     } catch {
-      localStorage.removeItem('hackmatch_token');
-      clearApiCache();
-      clearAvatarCache();
-      set({
-        token: null,
-        user: null,
-        isAuthenticated: false,
-        initialized: true,
-        loading: false,
-        error: 'Session expired. Please sign in again.',
-      });
+      if (localStorage.getItem('hackmatch_token')) {
+        set({
+          user: null,
+          isAuthenticated: false,
+          loading: false,
+          initialized: true,
+          error: 'Could not verify your session. Please try again.',
+        });
+      }
     }
   },
 
@@ -143,3 +166,5 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   clearError: () => set({ error: null }),
 }));
+
+setSessionExpiryHandler(() => useAuthStore.getState().expireSession());
