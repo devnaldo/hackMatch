@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/server.js",
+    "postinstall": "prisma generate",
     "dev": "nodemon --watch src -e ts --exec ts-node src/server.ts",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
