@@ -5,6 +5,7 @@ import { formatHackathonDetail, formatHackathonSummary } from '../utils/formatte
 import { hackathonSummarySelect, publicHackathonSelect } from '../utils/queries';
 import { parseJsonArray } from '../utils/formatters';
 import { AuthRequest } from '../middleware/auth';
+import { getHackathonNews } from '../services/hackathonSyncService';
 
 export async function getUpcomingHackathons(req: Request, res: Response) {
   try {
@@ -50,17 +51,18 @@ export async function getUpcomingHackathons(req: Request, res: Response) {
 
 export async function getHackathons(req: Request, res: Response) {
   try {
-    const { search, mode, active, upcoming, tag, page, limit } = req.query as unknown as {
+    const { search, mode, active, upcoming, tag, city, page, limit } = req.query as unknown as {
       search?: string;
       mode?: string;
       active?: string;
       upcoming?: string;
       tag?: string;
+      city?: string;
       page: number;
       limit: number;
     };
 
-    const cacheKey = `hackathons_query:${search || ''}:${mode || ''}:${active || ''}:${upcoming || ''}:${tag || ''}:${page}:${limit}`;
+    const cacheKey = `hackathons_query:${search || ''}:${mode || ''}:${active || ''}:${upcoming || ''}:${tag || ''}:${city || ''}:${page}:${limit}`;
     const cached = await cache.get(cacheKey);
     if (cached) {
       return res.status(200).json(cached);
@@ -68,15 +70,21 @@ export async function getHackathons(req: Request, res: Response) {
 
     const skip = (page - 1) * limit;
     const where: any = {};
-    if (active === 'true') where.isActive = true;
+    // Public listings only show visible events. Admins use /api/admin/hackathons
+    // when they need to see hidden rows.
+    if (active !== 'false' && active !== 'all') where.isActive = true;
+    if (active === 'false') where.isActive = false;
     if (mode) where.mode = mode;
     if (tag) where.tags = { contains: tag, mode: 'insensitive' };
+    if (city) where.city = { equals: city, mode: 'insensitive' };
     if (upcoming === 'true') where.date = { gte: new Date().toISOString().slice(0, 10) };
     if (search) {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
         { organizer: { contains: search, mode: 'insensitive' } },
         { description: { contains: search, mode: 'insensitive' } },
+        { city: { contains: search, mode: 'insensitive' } },
+        { tags: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -176,5 +184,47 @@ export async function registerForHackathon(req: AuthRequest, res: Response) {
     });
   } catch {
     return res.status(500).json({ success: false, data: null, message: 'Failed to register for hackathon.' });
+  }
+}
+
+export async function getHackathonCities(_req: Request, res: Response) {
+  try {
+    const cacheKey = 'hackathons_cities';
+    const cached = await cache.get(cacheKey);
+    if (cached) return res.status(200).json(cached);
+
+    const groups = await prisma.hackathon.findMany({
+      where: { isActive: true, city: { not: null } },
+      select: { city: true },
+      distinct: ['city'],
+      orderBy: { city: 'asc' },
+    });
+
+    const payload = {
+      success: true,
+      data: {
+        cities: groups
+          .map((group) => group.city)
+          .filter((city): city is string => Boolean(city && city.trim())),
+      },
+      message: 'Cities retrieved.',
+    };
+    await cache.set(cacheKey, payload, 300);
+    return res.status(200).json(payload);
+  } catch {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to fetch cities.' });
+  }
+}
+
+export async function getNews(_req: Request, res: Response) {
+  try {
+    const items = await getHackathonNews();
+    return res.status(200).json({
+      success: true,
+      data: { items },
+      message: 'Hackathon news retrieved.',
+    });
+  } catch {
+    return res.status(200).json({ success: true, data: { items: [] }, message: 'Hackathon news unavailable.' });
   }
 }

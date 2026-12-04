@@ -5,6 +5,9 @@ import { useAuthStore } from '../store/authStore';
 import { User } from '../types';
 import Avatar from '../components/Avatar';
 import SkillBadge from '../components/SkillBadge';
+import FollowListModal from '../components/FollowListModal';
+import { toast } from '../store/toastStore';
+import { errorMessage } from '../utils/format';
 
 const UserProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -12,6 +15,8 @@ const UserProfilePage: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [followBusy, setFollowBusy] = useState(false);
+  const [listKind, setListKind] = useState<'followers' | 'following' | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,6 +42,34 @@ const UserProfilePage: React.FC = () => {
       cancelled = true;
     };
   }, [id]);
+
+  const toggleFollow = async () => {
+    if (!user || currentUser?._id === user._id) return;
+    setFollowBusy(true);
+    try {
+      if (user.isFollowing) {
+        await api.delete(`/users/${user._id}/follow`);
+        setUser({
+          ...user,
+          isFollowing: false,
+          followerCount: Math.max(0, (user.followerCount || 0) - 1),
+        });
+        toast('Unfollowed.', 'success');
+      } else {
+        await api.post(`/users/${user._id}/follow`);
+        setUser({
+          ...user,
+          isFollowing: true,
+          followerCount: (user.followerCount || 0) + 1,
+        });
+        toast(`You are now following ${user.name}.`, 'success');
+      }
+    } catch (followError) {
+      toast(errorMessage(followError, 'Could not update this follow.'), 'error');
+    } finally {
+      setFollowBusy(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -92,11 +125,37 @@ const UserProfilePage: React.FC = () => {
             <span className="tag">{user.isAvailable ? 'Open to teams' : 'Not looking right now'}</span>
           </div>
         </div>
-        {currentUser?._id === user._id && (
+        {currentUser?._id === user._id ? (
           <Link to="/profile" className="btn btn-secondary">
             Edit profile
           </Link>
-        )}
+        ) : currentUser ? (
+          <button
+            type="button"
+            onClick={() => void toggleFollow()}
+            disabled={followBusy}
+            className={user.isFollowing ? 'btn btn-secondary' : 'btn btn-primary'}
+          >
+            {followBusy ? 'Updating…' : user.isFollowing ? 'Following' : 'Follow'}
+          </button>
+        ) : null}
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm">
+        <button
+          type="button"
+          onClick={() => setListKind('followers')}
+          className="text-muted hover:text-fg"
+        >
+          <span className="font-semibold text-fg">{user.followerCount ?? 0}</span> Followers
+        </button>
+        <button
+          type="button"
+          onClick={() => setListKind('following')}
+          className="text-muted hover:text-fg"
+        >
+          <span className="font-semibold text-fg">{user.followingCount ?? 0}</span> Following
+        </button>
       </div>
 
       {user.bio && (
@@ -137,6 +196,10 @@ const UserProfilePage: React.FC = () => {
             ))}
           </ul>
         </section>
+      )}
+
+      {listKind && (
+        <FollowListModal userId={user._id} kind={listKind} onClose={() => setListKind(null)} />
       )}
     </div>
   );

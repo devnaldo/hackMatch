@@ -1,6 +1,8 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
+import { startNotifications, stopNotifications } from './store/notificationStore';
+import { disconnectSocket } from './lib/socket';
 import Navbar from './components/Navbar';
 import ServerStatusBanner from './components/ServerStatusBanner';
 import Toaster from './components/Toaster';
@@ -19,6 +21,8 @@ const TeamsPage = lazy(() => import('./pages/TeamsPage'));
 const TeamDetailPage = lazy(() => import('./pages/TeamDetailPage'));
 const CreateTeamPage = lazy(() => import('./pages/CreateTeamPage'));
 const PeoplePage = lazy(() => import('./pages/PeoplePage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
 
 const SessionExpiryRedirect: React.FC = () => {
   const expiredPath = useAuthStore((state) => state.expiredPath);
@@ -33,10 +37,20 @@ const SessionExpiryRedirect: React.FC = () => {
 
 const App: React.FC = () => {
   const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   useEffect(() => {
     fetchCurrentUser();
   }, [fetchCurrentUser]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      startNotifications();
+      return;
+    }
+    stopNotifications();
+    disconnectSocket();
+  }, [isAuthenticated]);
 
   return (
     <Router>
@@ -88,6 +102,22 @@ const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <PeoplePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute>
+                    <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute>
+                    <AdminPage />
                   </ProtectedRoute>
                 }
               />

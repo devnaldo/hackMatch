@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import { useAuthStore } from '../store/authStore';
 import { Team, TeamRequest } from '../types';
@@ -7,10 +7,15 @@ import { errorMessage } from '../utils/format';
 import { toast } from '../store/toastStore';
 import Avatar from '../components/Avatar';
 import SkillBadge from '../components/SkillBadge';
+import SkillSelector from '../components/SkillSelector';
 import RequestCard from '../components/RequestCard';
+
+const ChatPanel = lazy(() => import('../components/ChatPanel'));
 
 const TeamDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const [team, setTeam] = useState<Team | null>(null);
   const [requests, setRequests] = useState<TeamRequest[]>([]);
@@ -22,6 +27,14 @@ const TeamDetailPage: React.FC = () => {
   const [myRequestStatus, setMyRequestStatus] = useState<string | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState(false);
+  const [tab, setTab] = useState<'chat' | 'info'>(searchParams.get('tab') === 'chat' ? 'chat' : 'info');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editMaxSize, setEditMaxSize] = useState(4);
+  const [editSkills, setEditSkills] = useState<string[]>([]);
+  const [editError, setEditError] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
 
   const loadTeam = useCallback(async () => {
     const response = await api.get(`/teams/${id}`, { cacheTtl: 15000 });
@@ -123,6 +136,52 @@ const TeamDetailPage: React.FC = () => {
     }
   };
 
+  const canChat = Boolean(user && team && (isLeader || isMember));
+
+  const openEditor = () => {
+    if (!team) return;
+    setEditName(team.teamName);
+    setEditDescription(team.description);
+    setEditMaxSize(team.maxSize);
+    setEditSkills(team.requiredSkills);
+    setEditError('');
+    setEditOpen(true);
+  };
+
+  const saveTeam = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!team) return;
+    setEditSaving(true);
+    setEditError('');
+    try {
+      await api.put(`/teams/${team._id}`, {
+        teamName: editName.trim(),
+        description: editDescription.trim(),
+        maxSize: editMaxSize,
+        requiredSkills: editSkills,
+      });
+      await loadTeam();
+      toast('Team updated.', 'success');
+      setEditOpen(false);
+    } catch (saveError) {
+      setEditError(errorMessage(saveError, 'Could not update this team.'));
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const leaveTeam = async () => {
+    if (!team) return;
+    if (!window.confirm('Leave this team? You will lose access to its chat.')) return;
+    try {
+      await api.delete(`/teams/${team._id}/leave`);
+      toast('You left the team.', 'success');
+      navigate('/teams');
+    } catch (leaveError) {
+      toast(errorMessage(leaveError, 'Could not leave this team.'), 'error');
+    }
+  };
+
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -169,6 +228,15 @@ const TeamDetailPage: React.FC = () => {
           </Link>
         </p>
       )}
+      {isLeader ? (
+        <button type="button" onClick={openEditor} className="btn btn-secondary mt-3">
+          Edit team
+        </button>
+      ) : isMember ? (
+        <button type="button" onClick={() => void leaveTeam()} className="btn btn-secondary mt-3">
+          Leave team
+        </button>
+      ) : null}
 
       <section className="card mt-6 p-6">
         <h2 className="text-sm font-semibold text-fg">About the team</h2>
@@ -185,6 +253,57 @@ const TeamDetailPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {editOpen && (
+        <form onSubmit={saveTeam} className="card mt-6 space-y-4 p-6" aria-labelledby="edit-team">
+          <h2 id="edit-team" className="text-sm font-semibold text-fg">
+            Edit team
+          </h2>
+          {editError && (
+            <p role="alert" className="rounded-lg border border-danger bg-danger-soft p-2 text-sm text-danger">
+              {editError}
+            </p>
+          )}
+          <div>
+            <label htmlFor="edit-team-name" className="label">Team name</label>
+            <input id="edit-team-name" value={editName} onChange={(event) => setEditName(event.target.value)} className="input" />
+          </div>
+          <div>
+            <label htmlFor="edit-team-description" className="label">Description</label>
+            <textarea
+              id="edit-team-description"
+              value={editDescription}
+              onChange={(event) => setEditDescription(event.target.value)}
+              maxLength={600}
+              className="input"
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-team-size" className="label">Team size</label>
+            <input
+              id="edit-team-size"
+              type="number"
+              min={2}
+              max={8}
+              value={editMaxSize}
+              onChange={(event) => setEditMaxSize(Number(event.target.value))}
+              className="input sm:w-32"
+            />
+          </div>
+          <div>
+            <p className="label">Skills wanted</p>
+            <SkillSelector selectedSkills={editSkills} onChange={setEditSkills} />
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" disabled={editSaving} className="btn btn-primary">
+              {editSaving ? 'Saving…' : 'Save team'}
+            </button>
+            <button type="button" onClick={() => setEditOpen(false)} className="btn btn-secondary">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       <section className="mt-8" aria-labelledby="team-members">
         <h2 id="team-members" className="text-lg font-semibold text-fg">
@@ -281,10 +400,57 @@ const TeamDetailPage: React.FC = () => {
         </section>
       )}
 
-      {isMember && !isLeader && (
-        <p className="mt-8 rounded-lg border border-line bg-subtle p-3 text-sm text-muted">
-          You are on this team. The leader manages new join requests.
-        </p>
+      {canChat && (
+        <section className="card mt-8 p-4 sm:p-6" aria-label="Team member area">
+          <div role="tablist" aria-label="Team member views" className="flex gap-1 border-b border-line">
+            <button
+              type="button"
+              role="tab"
+              id="team-tab-chat"
+              aria-selected={tab === 'chat'}
+              aria-controls="team-panel-chat"
+              onClick={() => setTab('chat')}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+                tab === 'chat' ? 'border-accent font-medium text-fg' : 'border-transparent text-muted hover:text-fg'
+              }`}
+            >
+              Chat
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="team-tab-info"
+              aria-selected={tab === 'info'}
+              aria-controls="team-panel-info"
+              onClick={() => setTab('info')}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+                tab === 'info' ? 'border-accent font-medium text-fg' : 'border-transparent text-muted hover:text-fg'
+              }`}
+            >
+              Team info
+            </button>
+          </div>
+
+          {tab === 'chat' ? (
+            <div role="tabpanel" id="team-panel-chat" aria-labelledby="team-tab-chat" className="mt-4">
+              <Suspense fallback={<div className="skeleton h-64 w-full" />}>
+                <ChatPanel teamId={team._id} />
+              </Suspense>
+            </div>
+          ) : (
+            <div role="tabpanel" id="team-panel-info" aria-labelledby="team-tab-info" className="mt-4">
+              <p className="rounded-lg border border-line bg-subtle p-3 text-sm text-muted">
+                You are on this team.{' '}
+                {isLeader
+                  ? 'Manage join requests above and keep the roster in sync.'
+                  : 'The leader manages new join requests.'}
+              </p>
+              <button type="button" onClick={() => setTab('chat')} className="btn btn-secondary mt-3">
+                Open team chat
+              </button>
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

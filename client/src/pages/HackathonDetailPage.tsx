@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ExternalLink } from 'lucide-react';
 import api from '../api';
 import { Hackathon } from '../types';
 import { formatDate } from '../utils/format';
@@ -64,11 +65,16 @@ const HackathonDetailPage: React.FC = () => {
 
   const details = [
     { label: 'Date', value: formatDate(hackathon.date) },
+    ...(hackathon.endDate && hackathon.endDate !== hackathon.date
+      ? [{ label: 'Ends', value: formatDate(hackathon.endDate) }]
+      : []),
     { label: 'Registration closes', value: formatDate(hackathon.registrationDeadline) },
     { label: 'Location', value: hackathon.location },
     { label: 'Team size', value: `${hackathon.teamSize.min}–${hackathon.teamSize.max} people` },
     { label: 'Prize pool', value: hackathon.prizePool },
   ];
+
+  const externalUrl = hackathon.registrationLink || hackathon.websiteUrl;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -95,6 +101,17 @@ const HackathonDetailPage: React.FC = () => {
         <Link to={`/teams/create?hackathonId=${hackathon._id}`} className="btn btn-secondary">
           Host a team
         </Link>
+        {externalUrl && (
+          <a
+            href={externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-secondary"
+            title="Opens the official site in a new tab"
+          >
+            Apply / Official site <ExternalLink size={14} />
+          </a>
+        )}
       </div>
 
       <section className="card mt-8 p-6">

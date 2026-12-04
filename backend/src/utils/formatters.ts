@@ -19,6 +19,7 @@ export interface UserSummary {
   experience: string;
   isAvailable: boolean;
   hasAvatar: boolean;
+  role: string;
   updatedAt?: string;
 }
 
@@ -35,11 +36,12 @@ export function formatUserSummary(user: any): UserSummary | null {
     experience: user.experience,
     isAvailable: user.isAvailable,
     hasAvatar: Boolean(user.hasAvatar),
+    role: user.role || 'user',
     updatedAt: user.updatedAt?.toISOString(),
   };
 }
 
-export function formatUserDetail(user: any, self = false) {
+export function formatUserDetail(user: any, self = false, isFollowing = false) {
   const summary = formatUserSummary(user);
   if (!summary) return null;
   return {
@@ -48,6 +50,9 @@ export function formatUserDetail(user: any, self = false) {
     githubUrl: user.githubUrl || '',
     linkedinUrl: user.linkedinUrl || '',
     portfolioUrl: user.portfolioUrl || '',
+    followerCount: user._count?.followers ?? 0,
+    followingCount: user._count?.following ?? 0,
+    isFollowing,
     createdAt: user.createdAt?.toISOString(),
   };
 }
@@ -61,16 +66,24 @@ export function formatHackathonSummary(hackathon: any) {
     organizer: hackathon.organizer,
     description: hackathon.description,
     date: hackathon.date,
+    endDate: hackathon.endDate || '',
     registrationDeadline: hackathon.registrationDeadline,
     location: hackathon.location,
+    city: hackathon.city || '',
     mode: hackathon.mode,
     prizePool: hackathon.prizePool,
+    websiteUrl: hackathon.websiteUrl || '',
+    registrationLink: hackathon.registrationLink || '',
     teamSize: {
       min: hackathon.minTeamSize,
       max: hackathon.maxTeamSize,
     },
     tags: parseJsonArray(hackathon.tags),
     isActive: hackathon.isActive,
+    source: hackathon.source || '',
+    sourceUrl: hackathon.sourceUrl || '',
+    isExternal: Boolean(hackathon.isExternal),
+    isEditedByAdmin: Boolean(hackathon.isEditedByAdmin),
   };
 }
 
@@ -79,10 +92,38 @@ export function formatHackathonDetail(hackathon: any) {
   if (!summary) return null;
   return {
     ...summary,
-    registrationLink: hackathon.registrationLink || '',
     rules: hackathon.rules || '',
     createdAt: hackathon.createdAt?.toISOString(),
     updatedAt: hackathon.updatedAt?.toISOString(),
+  };
+}
+
+export function formatNotification(notification: any) {
+  if (!notification) return null;
+  return {
+    _id: notification.id,
+    id: notification.id,
+    text: notification.text,
+    type: notification.type,
+    link: notification.link || '',
+    groupKey: notification.groupKey || '',
+    count: notification.count ?? 1,
+    isRead: notification.isRead,
+    createdAt: notification.createdAt?.toISOString(),
+    updatedAt: notification.updatedAt?.toISOString(),
+  };
+}
+
+export function formatChatMessage(message: any) {
+  if (!message) return null;
+  return {
+    _id: message.id,
+    id: message.id,
+    teamId: message.teamId,
+    sender: message.sender ? formatUserSummary(message.sender) : null,
+    content: message.content,
+    type: message.type,
+    createdAt: message.createdAt?.toISOString(),
   };
 }
 

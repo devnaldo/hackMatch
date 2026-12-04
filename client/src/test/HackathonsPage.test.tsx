@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
@@ -56,5 +57,67 @@ describe('HackathonsPage', () => {
     );
 
     expect(await screen.findByText('No hackathons found')).toBeInTheDocument();
+  });
+
+  it('remembers the city filter, shows news, and opens external links safely', async () => {
+    get.mockImplementation((url: string) => {
+      if (url === '/hackathons/cities') {
+        return Promise.resolve({ data: { data: { cities: ['Online', 'Berlin, Germany'] } } });
+      }
+      if (url === '/hackathons/news') {
+        return Promise.resolve({
+          data: {
+            data: {
+              items: [
+                {
+                  title: 'How to run a calmer hackathon',
+                  url: 'https://dev.to/calm-hackathon',
+                  publishedAt: new Date().toISOString(),
+                  source: 'DEV Community',
+                },
+              ],
+            },
+          },
+        });
+      }
+      return Promise.resolve({
+        data: {
+          data: {
+            hackathons: [{ ...hackathon, websiteUrl: 'https://example.com/nova' }],
+            pagination,
+          },
+        },
+      });
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <HackathonsPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('option', { name: 'Berlin, Germany' })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('City'), 'Berlin, Germany');
+    expect(localStorage.getItem('hackmatch_city')).toBe('Berlin, Germany');
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(
+        '/hackathons',
+        expect.objectContaining({
+          params: expect.objectContaining({ city: 'Berlin, Germany' }),
+        })
+      )
+    );
+
+    expect(await screen.findByText('How to run a calmer hackathon')).toBeInTheDocument();
+    const newsLink = screen.getByRole('link', { name: /How to run a calmer hackathon/ });
+    expect(newsLink).toHaveAttribute('target', '_blank');
+    expect(newsLink.getAttribute('rel')).toContain('noopener');
+
+    const applyLink = screen.getByRole('link', { name: /Apply/ });
+    expect(applyLink).toHaveAttribute('href', 'https://example.com/nova');
+    expect(applyLink).toHaveAttribute('target', '_blank');
+    expect(applyLink.getAttribute('rel')).toContain('noopener');
   });
 });

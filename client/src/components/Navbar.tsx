@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, Menu, UserRound, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Shield, UserRound, X } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import Avatar from './Avatar';
 import BrandMark from './BrandMark';
 import ThemeToggle from './ThemeToggle';
+import NotificationBell from './NotificationBell';
 import HistoryNavigation from './HistoryNavigation';
 
 const NAV_LINKS = [
@@ -88,6 +89,7 @@ const Navbar: React.FC = () => {
 
         <div className="hidden items-center gap-2 md:flex">
           <ThemeToggle />
+          {signedIn && <NotificationBell />}
           {signedIn && user ? (
             <div className="relative" ref={menuRef} onKeyDown={onMenuKeyDown}>
               <button
@@ -129,6 +131,15 @@ const Navbar: React.FC = () => {
                   >
                     <UserRound size={14} /> Profile
                   </Link>
+                  {user.role === 'admin' && (
+                    <Link
+                      to="/admin"
+                      role="menuitem"
+                      className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted hover:bg-subtle hover:text-fg"
+                    >
+                      <Shield size={14} /> Admin
+                    </Link>
+                  )}
                   <button
                     type="button"
                     role="menuitem"
@@ -154,6 +165,7 @@ const Navbar: React.FC = () => {
 
         <div className="flex items-center gap-2 md:hidden">
           <ThemeToggle />
+          {signedIn && <NotificationBell />}
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
@@ -191,6 +203,11 @@ const Navbar: React.FC = () => {
                 <Link to="/profile" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-muted">
                   Profile
                 </Link>
+                {user.role === 'admin' && (
+                  <Link to="/admin" className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm text-muted">
+                    Admin
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}
