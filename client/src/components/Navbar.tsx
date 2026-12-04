@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/authStore';
 import Avatar from './Avatar';
 import BrandMark from './BrandMark';
 import ThemeToggle from './ThemeToggle';
+import HistoryNavigation from './HistoryNavigation';
 
 const NAV_LINKS = [
   { to: '/hackathons', label: 'Hackathons' },
@@ -211,6 +212,7 @@ const Navbar: React.FC = () => {
           </nav>
         </div>
       )}
+      <HistoryNavigation />
     </header>
   );
 };

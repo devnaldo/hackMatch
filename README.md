@@ -38,6 +38,8 @@ npm run dev
 
 The client runs at **http://localhost:3000** and the API at **http://localhost:5000**. The example `DATABASE_URL` matches the Docker Compose Postgres service on port 5432; change `backend/.env` if your local database uses another address or credentials. Set a local `JWT_SECRET` of at least 32 characters. Seeding is an explicit command; `AUTO_SEED` defaults to `false`.
 
+Prisma migrations in `backend/prisma/migrations` define the schema. The repeatable `npm run db:seed` command populates **12 demo users, 12 hackathons, 12 teams, 12 pending requests, 27 team memberships, and 13 event registrations**. Demo records are seed data, not schema migrations: run both migration and seed commands on each fresh database. Resetting a database permanently deletes its accounts and teams; only do this to a disposable **local** database you intend to replace.
+
 ### Demo accounts
 
 Seeded accounts use the password `Demo1234!`.

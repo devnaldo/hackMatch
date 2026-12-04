@@ -91,6 +91,26 @@ test('member can create a team and land on its detail page', async ({ page }) =>
   await expect(page.getByRole('heading', { name: teamName })).toBeVisible();
 });
 
+test('dashboard event pages and page-history controls work at mobile width', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page, AISHA_EMAIL);
+  await expect(page.getByRole('heading', { name: 'Ready to build, Aisha?' })).toBeVisible();
+  await expect(page.getByText('Page 1 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Page 2 of 2')).toBeVisible();
+  await expect(page.locator('section[aria-labelledby="upcoming-events"]').getByRole('heading', { name: 'CivicGrid Open Data Jam' })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous' }).click();
+  await expect(page.getByText('Page 1 of 2')).toBeVisible();
+
+  await page.getByRole('link', { name: /explore teams/i }).click();
+  await expect(page).toHaveURL(/\/teams$/);
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole('button', { name: 'Go forward' }).click();
+  await expect(page).toHaveURL(/\/teams$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test('core journey: sign up, host a team, request to join, accept', async ({ browser }) => {
   const stamp = Date.now();
   const teamName = `Journey Team ${stamp}`;

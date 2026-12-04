@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import api from '../api';
 import { useAuthStore } from '../store/authStore';
-import { HackathonSummary, TeamRequest, TeamSummary } from '../types';
+import { HackathonSummary, Pagination as PaginationInfo, TeamRequest, TeamSummary } from '../types';
 import { toast } from '../store/toastStore';
-import { errorMessage, formatDate } from '../utils/format';
+import { errorMessage } from '../utils/format';
 import TeamCard from '../components/TeamCard';
 import RequestCard from '../components/RequestCard';
 import EmptyState from '../components/EmptyState';
+import HackathonCard from '../components/HackathonCard';
+import Pagination from '../components/Pagination';
 
 const SectionSkeleton: React.FC = () => (
   <div className="card mt-4 space-y-3 p-5" role="status" aria-label="Loading section">
@@ -28,6 +31,8 @@ const DashboardPage: React.FC = () => {
   const [teams, setTeams] = useState<TeamSummary[]>([]);
   const [requests, setRequests] = useState<TeamRequest[]>([]);
   const [hackathons, setHackathons] = useState<HackathonSummary[]>([]);
+  const [eventPage, setEventPage] = useState(1);
+  const [eventPagination, setEventPagination] = useState<PaginationInfo | null>(null);
   const [loading, setLoading] = useState({ teams: true, requests: true, hackathons: true });
   const [errors, setErrors] = useState({ teams: '', requests: '', hackathons: '' });
 
@@ -62,20 +67,27 @@ const DashboardPage: React.FC = () => {
     setLoading((current) => ({ ...current, hackathons: true }));
     setErrors((current) => ({ ...current, hackathons: '' }));
     try {
-      const response = await api.get('/hackathons', { params: { upcoming: 'true', limit: 3 }, cacheTtl: 60000 });
+      const response = await api.get('/hackathons', {
+        params: { upcoming: 'true', page: eventPage, limit: 6 },
+        cacheTtl: 60000,
+      });
       setHackathons(response.data.data.hackathons);
+      setEventPagination(response.data.data.pagination);
     } catch {
       setErrors((current) => ({ ...current, hackathons: 'Could not load upcoming hackathons.' }));
     } finally {
       setLoading((current) => ({ ...current, hackathons: false }));
     }
-  }, []);
+  }, [eventPage]);
 
   useEffect(() => {
     loadTeams();
     loadRequests();
+  }, [loadTeams, loadRequests]);
+
+  useEffect(() => {
     loadHackathons();
-  }, [loadTeams, loadRequests, loadHackathons]);
+  }, [loadHackathons]);
 
   const respond = async (requestId: string, action: 'accept' | 'reject') => {
     try {
@@ -89,7 +101,23 @@ const DashboardPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-fg">Dashboard</h1>
+      <div className="rounded-xl border border-line bg-card p-6 sm:p-8">
+        <p className="font-mono text-xs uppercase tracking-widest text-accent-text">Your workspace / HackMatch</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <h1 className="font-mono text-xs font-medium uppercase tracking-widest text-muted">Dashboard</h1>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
+              Ready to build, {user?.name.split(' ')[0]}?
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+              Your teams, incoming requests, and the next events worth showing up for — all in one place.
+            </p>
+          </div>
+          <Link to="/teams" className="btn btn-secondary gap-2">
+            Explore teams <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
 
       <section aria-labelledby="your-teams">
         <div className="flex items-center justify-between gap-3">
@@ -135,7 +163,7 @@ const DashboardPage: React.FC = () => {
         ) : loading.requests ? (
           <SectionSkeleton />
         ) : requests.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">No pending join requests.</p>
+          <p className="card mt-4 p-5 text-sm text-muted">No pending join requests. You’re all caught up.</p>
         ) : (
           <div className="mt-4 space-y-3">
             {requests.map((request) => (
@@ -161,19 +189,14 @@ const DashboardPage: React.FC = () => {
         ) : hackathons.length === 0 ? (
           <p className="mt-3 text-sm text-muted">No upcoming hackathons have been listed yet.</p>
         ) : (
-          <ul className="mt-4 divide-y divide-line rounded-lg border border-line bg-card">
+          <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {hackathons.map((hackathon) => (
-              <li key={hackathon._id}>
-                <Link
-                  to={`/hackathons/${hackathon._id}`}
-                  className="flex flex-col gap-1 px-5 py-4 transition-colors hover:bg-subtle sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="text-sm font-medium text-fg">{hackathon.title}</span>
-                  <span className="font-mono text-xs text-muted">{formatDate(hackathon.date)}</span>
-                </Link>
-              </li>
+              <HackathonCard key={hackathon._id} hackathon={hackathon} />
             ))}
-          </ul>
+          </div>
+        )}
+        {!errors.hackathons && !loading.hackathons && eventPagination && (
+          <Pagination page={eventPagination.page} pages={eventPagination.pages} onChange={setEventPage} />
         )}
       </section>
     </div>
