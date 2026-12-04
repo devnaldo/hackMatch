@@ -14,6 +14,8 @@ async function counts() {
   return { users, hackathons, teams, requests, members, registrations };
 }
 
+const NEURAL_TEAM_ID = '33333333-3333-4333-8333-333333333331';
+
 describe('seed script', () => {
   it('is idempotent and never duplicates seeded rows', async () => {
     const before = await counts();
@@ -34,5 +36,22 @@ describe('seed script', () => {
     expect(after.teams).toBeGreaterThanOrEqual(12);
     expect(after.requests).toBeGreaterThanOrEqual(12);
     expect(after.members).toBeGreaterThanOrEqual(24);
+  });
+
+  it('never overwrites edits made to seeded records', async () => {
+    const original = await prisma.team.findUniqueOrThrow({ where: { id: NEURAL_TEAM_ID } });
+    const changedName = `${original.teamName} (edited after seed)`;
+
+    await prisma.team.update({ where: { id: NEURAL_TEAM_ID }, data: { teamName: changedName } });
+    try {
+      await seedDatabase();
+      const stored = await prisma.team.findUniqueOrThrow({ where: { id: NEURAL_TEAM_ID } });
+      expect(stored.teamName).toBe(changedName);
+    } finally {
+      await prisma.team.update({
+        where: { id: NEURAL_TEAM_ID },
+        data: { teamName: original.teamName },
+      });
+    }
   });
 });
