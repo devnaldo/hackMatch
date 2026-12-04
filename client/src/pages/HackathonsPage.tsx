@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api';
-import { HackathonSummary, Pagination as PaginationInfo } from '../types';
+import { HackathonNewsItem, HackathonSummary, Pagination as PaginationInfo } from '../types';
 import HackathonCard from '../components/HackathonCard';
 import Pagination from '../components/Pagination';
 import EmptyState from '../components/EmptyState';
+import { formatRelativeTime } from '../utils/format';
 
 const MODES = [
   { value: '', label: 'All modes' },
@@ -12,12 +13,17 @@ const MODES = [
   { value: 'hybrid', label: 'Hybrid' },
 ];
 
+const CITY_STORAGE_KEY = 'hackmatch_city';
+
 const HackathonsPage: React.FC = () => {
   const [hackathons, setHackathons] = useState<HackathonSummary[]>([]);
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [mode, setMode] = useState('');
+  const [city, setCity] = useState(() => localStorage.getItem(CITY_STORAGE_KEY) || '');
+  const [cities, setCities] = useState<string[]>([]);
+  const [news, setNews] = useState<HackathonNewsItem[]>([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,6 +39,32 @@ const HackathonsPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
 
+    api
+      .get('/hackathons/cities', { cacheTtl: 300000 })
+      .then((response) => {
+        if (!cancelled) setCities(response.data?.data?.cities || []);
+      })
+      .catch(() => {
+        if (!cancelled) setCities([]);
+      });
+
+    api
+      .get('/hackathons/news', { cacheTtl: 600000 })
+      .then((response) => {
+        if (!cancelled) setNews(response.data?.data?.items || []);
+      })
+      .catch(() => {
+        if (!cancelled) setNews([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
     const load = async () => {
       setLoading(true);
       setError('');
@@ -43,6 +75,7 @@ const HackathonsPage: React.FC = () => {
             limit: 9,
             search: debouncedSearch || undefined,
             mode: mode || undefined,
+            city: city || undefined,
           },
           cacheTtl: 30000,
         });
@@ -63,9 +96,25 @@ const HackathonsPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, mode, page]);
+  }, [debouncedSearch, mode, city, page]);
 
-  const hasFilters = Boolean(search || mode);
+  const changeCity = (value: string) => {
+    setCity(value);
+    setPage(1);
+    if (value) {
+      localStorage.setItem(CITY_STORAGE_KEY, value);
+    } else {
+      localStorage.removeItem(CITY_STORAGE_KEY);
+    }
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setMode('');
+    changeCity('');
+  };
+
+  const hasFilters = Boolean(search || mode || city);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -87,10 +136,10 @@ const HackathonsPage: React.FC = () => {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="input"
-            placeholder="Event or organizer"
+            placeholder="Event, organizer, or city"
           />
         </div>
-        <div className="sm:w-48">
+        <div className="sm:w-44">
           <label htmlFor="hackathon-mode" className="label">
             Mode
           </label>
@@ -110,12 +159,55 @@ const HackathonsPage: React.FC = () => {
             ))}
           </select>
         </div>
+        <div className="sm:w-48">
+          <label htmlFor="hackathon-city" className="label">
+            City
+          </label>
+          <select id="hackathon-city" value={city} onChange={(event) => changeCity(event.target.value)} className="input">
+            <option value="">All cities</option>
+            {cities.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+            {city && !cities.includes(city) && <option value={city}>{city}</option>}
+          </select>
+        </div>
       </div>
 
       {error && (
         <p role="alert" className="mt-6 rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger">
           {error}
         </p>
+      )}
+
+      {news.length > 0 && (
+        <section className="card mt-6 p-5" aria-labelledby="hackathon-news">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="hackathon-news" className="text-sm font-semibold text-fg">
+              Community news
+            </h2>
+            <span className="font-mono text-xs text-muted">DEV Community</span>
+          </div>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {news.map((item) => (
+              <li key={item.url}>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-lg border border-line p-3 text-sm hover:bg-subtle"
+                >
+                  <span className="line-clamp-2 font-medium text-fg">{item.title}</span>
+                  <span className="mt-1 block text-xs text-muted">
+                    {item.source}
+                    {item.publishedAt ? ` · ${formatRelativeTime(item.publishedAt)}` : ''}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {loading ? (
@@ -134,18 +226,10 @@ const HackathonsPage: React.FC = () => {
         <div className="mt-8">
           <EmptyState
             title="No hackathons found"
-            description={hasFilters ? 'Try a different search or mode.' : 'New events will appear here when they are listed.'}
+            description={hasFilters ? 'Try a different search, mode, or city.' : 'New events will appear here when they are listed.'}
             action={
               hasFilters ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('');
-                    setMode('');
-                    setPage(1);
-                  }}
-                  className="btn btn-secondary"
-                >
+                <button type="button" onClick={clearFilters} className="btn btn-secondary">
                   Clear filters
                 </button>
               ) : undefined

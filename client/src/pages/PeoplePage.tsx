@@ -12,6 +12,7 @@ const PeoplePage: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [skill, setSkill] = useState('');
   const [debouncedSkill, setDebouncedSkill] = useState('');
+  const [followingOnly, setFollowingOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -26,6 +27,10 @@ const PeoplePage: React.FC = () => {
   }, [search, skill]);
 
   useEffect(() => {
+    setPage(1);
+  }, [followingOnly]);
+
+  useEffect(() => {
     let cancelled = false;
 
     const load = async () => {
@@ -38,6 +43,7 @@ const PeoplePage: React.FC = () => {
             limit: 9,
             search: debouncedSearch || undefined,
             skill: debouncedSkill || undefined,
+            following: followingOnly ? 'true' : undefined,
           },
           cacheTtl: 30000,
         });
@@ -58,9 +64,9 @@ const PeoplePage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, debouncedSkill, page]);
+  }, [debouncedSearch, debouncedSkill, followingOnly, page]);
 
-  const hasFilters = Boolean(search || skill);
+  const hasFilters = Boolean(search || skill || followingOnly);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -91,10 +97,20 @@ const PeoplePage: React.FC = () => {
             value={skill}
             onChange={(event) => setSkill(event.target.value)}
             className="input"
-            placeholder="React, Python, UI/UX Design"
+            placeholder="React, Python, UI Design"
           />
         </div>
       </div>
+
+      <label className="mt-3 flex items-center gap-2 text-sm text-fg">
+        <input
+          type="checkbox"
+          checked={followingOnly}
+          onChange={(event) => setFollowingOnly(event.target.checked)}
+          className="h-4 w-4 accent-[var(--accent)]"
+        />
+        Only people I follow
+      </label>
 
       {error && (
         <p role="alert" className="mt-6 rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger">
@@ -130,6 +146,7 @@ const PeoplePage: React.FC = () => {
                   onClick={() => {
                     setSearch('');
                     setSkill('');
+                    setFollowingOnly(false);
                     setPage(1);
                   }}
                   className="btn btn-secondary"

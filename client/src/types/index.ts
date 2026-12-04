@@ -1,3 +1,5 @@
+export type UserRole = 'user' | 'admin';
+
 export interface User {
   _id: string;
   id: string;
@@ -10,9 +12,13 @@ export interface User {
   experience: 'beginner' | 'intermediate' | 'advanced';
   isAvailable: boolean;
   hasAvatar: boolean;
+  role?: UserRole;
   githubUrl?: string;
   linkedinUrl?: string;
   portfolioUrl?: string;
+  followerCount?: number;
+  followingCount?: number;
+  isFollowing?: boolean;
   updatedAt?: string;
   createdAt?: string;
 }
@@ -24,13 +30,21 @@ export interface HackathonSummary {
   organizer: string;
   description: string;
   date: string;
+  endDate?: string;
   registrationDeadline: string;
   location: string;
+  city?: string;
   mode: 'online' | 'offline' | 'hybrid';
   prizePool: string;
   teamSize: { min: number; max: number };
+  websiteUrl?: string;
+  registrationLink?: string;
   tags: string[];
   isActive: boolean;
+  source?: string;
+  sourceUrl?: string;
+  isExternal?: boolean;
+  isEditedByAdmin?: boolean;
 }
 
 export type PublicHackathon = Pick<
@@ -39,10 +53,50 @@ export type PublicHackathon = Pick<
 >;
 
 export interface Hackathon extends HackathonSummary {
-  registrationLink?: string;
   rules?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface NotificationItem {
+  _id: string;
+  id: string;
+  text: string;
+  type: string;
+  link: string;
+  groupKey: string;
+  count: number;
+  isRead: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ChatMessage {
+  _id: string;
+  id: string;
+  teamId: string;
+  sender: User | null;
+  content: string;
+  type: string;
+  createdAt?: string;
+}
+
+export interface HackathonNewsItem {
+  title: string;
+  url: string;
+  publishedAt: string;
+  source: string;
+}
+
+export interface AuditLogEntry {
+  _id: string;
+  id: string;
+  action: string;
+  targetType: string;
+  targetId?: string | null;
+  details?: string | null;
+  actor?: { id: string; name: string; email: string } | null;
+  createdAt: string;
 }
 
 export interface TeamSummary {
