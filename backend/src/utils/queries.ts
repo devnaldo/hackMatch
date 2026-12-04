@@ -8,6 +8,7 @@ export const userSummarySelect = {
   experience: true,
   isAvailable: true,
   hasAvatar: true,
+  role: true,
   updatedAt: true,
 } as const;
 
@@ -26,14 +27,22 @@ export const hackathonSummarySelect = {
   organizer: true,
   description: true,
   date: true,
+  endDate: true,
   registrationDeadline: true,
   location: true,
+  city: true,
   mode: true,
   prizePool: true,
   minTeamSize: true,
   maxTeamSize: true,
+  websiteUrl: true,
+  registrationLink: true,
   tags: true,
   isActive: true,
+  source: true,
+  sourceUrl: true,
+  isExternal: true,
+  isEditedByAdmin: true,
 } as const;
 
 export const publicHackathonSelect = {
@@ -60,4 +69,8 @@ export const teamSummaryInclude = {
 export const requestInclude = {
   sender: { select: userSummarySelect },
   team: { select: teamSummaryInclude },
+} as const;
+
+export const chatMessageInclude = {
+  sender: { select: userSummarySelect },
 } as const;

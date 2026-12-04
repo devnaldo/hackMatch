@@ -5,6 +5,7 @@ import { prisma } from '../config/db';
 import { cache } from '../config/cache';
 import { formatUserDetail } from '../utils/formatters';
 import { userDetailSelect } from '../utils/queries';
+import { normalizeSkills } from '../utils/skills';
 import { AuthRequest } from '../middleware/auth';
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
@@ -30,6 +31,11 @@ export async function register(req: Request, res: Response) {
   try {
     const { name, email, password, college, branch, bio, skills, experience, githubUrl, linkedinUrl, portfolioUrl } = req.body;
 
+    const normalized = normalizeSkills(skills);
+    if (normalized.error) {
+      return res.status(400).json({ success: false, data: null, message: normalized.error });
+    }
+
     const existingUser = await prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (existingUser) {
       return res.status(400).json({
@@ -48,7 +54,7 @@ export async function register(req: Request, res: Response) {
         college,
         branch: branch || '',
         bio: bio || '',
-        skills: JSON.stringify(Array.isArray(skills) ? skills : []),
+        skills: JSON.stringify(normalized.skills),
         experience: experience || 'beginner',
         githubUrl: githubUrl || '',
         linkedinUrl: linkedinUrl || '',

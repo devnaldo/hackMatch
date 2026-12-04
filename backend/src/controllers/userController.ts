@@ -4,20 +4,25 @@ import { cache } from '../config/cache';
 import { formatUserDetail, formatUserSummary } from '../utils/formatters';
 import { AVATAR_MIME, parseAvatarDataUrl } from '../utils/avatar';
 import { userDetailSelect, userSummarySelect } from '../utils/queries';
+import { normalizeSkills } from '../utils/skills';
 import { AuthRequest } from '../middleware/auth';
 
-export async function getUsers(req: Request, res: Response) {
+export async function getUsers(req: AuthRequest, res: Response) {
   try {
-    const { search, skill, experience, available, page, limit } = req.query as unknown as {
+    const { search, skill, experience, available, following, page, limit } = req.query as unknown as {
       search?: string;
       skill?: string;
       experience?: string;
       available?: string;
+      following?: string;
       page: number;
       limit: number;
     };
 
-    const cacheKey = `users_query:${search || ''}:${skill || ''}:${experience || ''}:${available || ''}:${page}:${limit}`;
+    // The "following" filter is viewer-specific, so it must not share a cache
+    // entry with the same query from another account.
+    const viewerKey = following === 'true' ? req.user?.id || 'anon' : 'all';
+    const cacheKey = `users_query:${viewerKey}:${search || ''}:${skill || ''}:${experience || ''}:${available || ''}:${following || ''}:${page}:${limit}`;
     const cached = await cache.get(cacheKey);
     if (cached) {
       return res.status(200).json(cached);
@@ -29,6 +34,9 @@ export async function getUsers(req: Request, res: Response) {
 
     const where: any = { isBanned: false };
     if (available === 'true') where.isAvailable = true;
+    if (following === 'true' && req.user?.id) {
+      where.followers = { some: { followerId: req.user.id } };
+    }
     if (experience) where.experience = experience;
     if (skill) where.skills = { contains: skill, mode: 'insensitive' };
     if (search) {
@@ -37,6 +45,7 @@ export async function getUsers(req: Request, res: Response) {
         { college: { contains: search, mode: 'insensitive' } },
         { branch: { contains: search, mode: 'insensitive' } },
         { bio: { contains: search, mode: 'insensitive' } },
+        { skills: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -72,18 +81,34 @@ export async function getUsers(req: Request, res: Response) {
   }
 }
 
-export async function getUserById(req: Request, res: Response) {
+export async function getUserById(req: AuthRequest, res: Response) {
   try {
     const { id } = req.params;
-    const user = await prisma.user.findUnique({ where: { id }, select: userDetailSelect });
+    const viewerId = req.user?.id;
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        ...userDetailSelect,
+        _count: { select: { followers: true, following: true } },
+      },
+    });
 
     if (!user) {
       return res.status(404).json({ success: false, data: null, message: 'User not found.' });
     }
 
+    let isFollowing = false;
+    if (viewerId && viewerId !== id) {
+      const follow = await prisma.follow.findUnique({
+        where: { followerId_followingId: { followerId: viewerId, followingId: id } },
+        select: { id: true },
+      });
+      isFollowing = Boolean(follow);
+    }
+
     return res.status(200).json({
       success: true,
-      data: formatUserDetail(user),
+      data: formatUserDetail(user, viewerId === id, isFollowing),
       message: 'User details retrieved.',
     });
   } catch {
@@ -121,12 +146,17 @@ export async function updateProfile(req: AuthRequest, res: Response) {
 
     const { name, college, branch, bio, avatar, skills, experience, githubUrl, linkedinUrl, portfolioUrl, isAvailable } = req.body;
 
+    const normalized = normalizeSkills(skills);
+    if (skills !== undefined && normalized.error) {
+      return res.status(400).json({ success: false, data: null, message: normalized.error });
+    }
+
     const dataToUpdate: any = {};
     if (name !== undefined) dataToUpdate.name = name;
     if (college !== undefined) dataToUpdate.college = college;
     if (branch !== undefined) dataToUpdate.branch = branch;
     if (bio !== undefined) dataToUpdate.bio = bio;
-    if (skills !== undefined) dataToUpdate.skills = JSON.stringify(Array.isArray(skills) ? skills : []);
+    if (skills !== undefined) dataToUpdate.skills = JSON.stringify(normalized.skills);
     if (experience !== undefined) dataToUpdate.experience = experience;
     if (githubUrl !== undefined) dataToUpdate.githubUrl = githubUrl;
     if (linkedinUrl !== undefined) dataToUpdate.linkedinUrl = linkedinUrl;
@@ -146,7 +176,10 @@ export async function updateProfile(req: AuthRequest, res: Response) {
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: dataToUpdate,
-      select: userDetailSelect,
+      select: {
+        ...userDetailSelect,
+        _count: { select: { followers: true, following: true } },
+      },
     });
 
     await Promise.all([

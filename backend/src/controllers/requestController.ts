@@ -4,6 +4,7 @@ import { cache } from '../config/cache';
 import { formatTeamRequest } from '../utils/formatters';
 import { requestInclude } from '../utils/queries';
 import { AuthRequest } from '../middleware/auth';
+import { notifyJoinRequest, notifyRequestResponse } from '../services/notificationService';
 
 export async function createRequest(req: AuthRequest, res: Response) {
   try {
@@ -58,6 +59,14 @@ export async function createRequest(req: AuthRequest, res: Response) {
         message: message || '',
       },
       include: requestInclude,
+    });
+
+    const sender = await prisma.user.findUnique({ where: { id: senderId }, select: { name: true } });
+    await notifyJoinRequest({
+      leaderId: team.leaderId,
+      senderName: sender?.name || 'Someone',
+      teamId,
+      teamName: team.teamName,
     });
 
     return res.status(201).json({
@@ -170,7 +179,7 @@ export async function respondToRequest(req: AuthRequest, res: Response) {
 
     const teamRequest = await prisma.teamRequest.findUnique({
       where: { id },
-      include: { team: { select: { id: true, members: { select: { userId: true } }, maxSize: true } } },
+      include: { team: { select: { id: true, teamName: true, members: { select: { userId: true } }, maxSize: true } } },
     });
     if (!teamRequest) {
       return res.status(404).json({ success: false, data: null, message: 'Request not found.' });
@@ -213,6 +222,13 @@ export async function respondToRequest(req: AuthRequest, res: Response) {
       cache.delPattern('teams_query'),
       cache.delPattern(`team_detail:${teamRequest.teamId}`),
     ]);
+
+    await notifyRequestResponse({
+      senderId: memberUserId,
+      teamId: teamRequest.teamId,
+      teamName: teamRequest.team.teamName,
+      accepted: action === 'accept',
+    });
 
     return res.status(200).json({
       success: true,

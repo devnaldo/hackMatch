@@ -3,6 +3,8 @@ import { prisma } from '../config/db';
 import { cache } from '../config/cache';
 import { formatTeamDetail, formatTeamSummary } from '../utils/formatters';
 import { teamInclude } from '../utils/queries';
+import { normalizeSkills } from '../utils/skills';
+import { emitToRoom, emitToUser, teamRoom } from '../services/realtime';
 import { AuthRequest } from '../middleware/auth';
 
 export async function getTeams(req: Request, res: Response) {
@@ -38,6 +40,8 @@ export async function getTeams(req: Request, res: Response) {
           OR: [
             { teamName: { contains: search, mode: 'insensitive' } },
             { description: { contains: search, mode: 'insensitive' } },
+            { requiredSkills: { contains: search, mode: 'insensitive' } },
+            { tags: { contains: search, mode: 'insensitive' } },
           ],
         },
       ];
@@ -110,6 +114,10 @@ export async function createTeam(req: AuthRequest, res: Response) {
     }
 
     const { teamName, description, requiredSkills, maxSize, hackathonId } = req.body;
+    const normalized = normalizeSkills(requiredSkills);
+    if (normalized.error) {
+      return res.status(400).json({ success: false, data: null, message: normalized.error });
+    }
 
     if (hackathonId) {
       const hackathon = await prisma.hackathon.findUnique({ where: { id: hackathonId }, select: { id: true } });
@@ -123,7 +131,7 @@ export async function createTeam(req: AuthRequest, res: Response) {
         teamName,
         description,
         leaderId,
-        requiredSkills: JSON.stringify(Array.isArray(requiredSkills) ? requiredSkills : []),
+        requiredSkills: JSON.stringify(normalized.skills),
         maxSize: maxSize || 4,
         hackathonId: hackathonId || null,
         members: { create: { userId: leaderId } },
@@ -157,10 +165,15 @@ export async function updateTeam(req: AuthRequest, res: Response) {
     }
 
     const { teamName, description, requiredSkills, maxSize, hackathonId, status } = req.body;
+    const normalized = normalizeSkills(requiredSkills);
+    if (requiredSkills !== undefined && normalized.error) {
+      return res.status(400).json({ success: false, data: null, message: normalized.error });
+    }
+
     const updateData: any = {};
     if (teamName !== undefined) updateData.teamName = teamName;
     if (description !== undefined) updateData.description = description;
-    if (requiredSkills !== undefined) updateData.requiredSkills = JSON.stringify(Array.isArray(requiredSkills) ? requiredSkills : []);
+    if (requiredSkills !== undefined) updateData.requiredSkills = JSON.stringify(normalized.skills);
     if (hackathonId !== undefined) updateData.hackathonId = hackathonId || null;
     if (maxSize !== undefined) {
       if (maxSize < team.members.length) {
@@ -183,6 +196,47 @@ export async function updateTeam(req: AuthRequest, res: Response) {
   }
 }
 
+export async function leaveTeam(req: AuthRequest, res: Response) {
+  try {
+    const userId = req.user?.id;
+    const { id } = req.params;
+    if (!userId) {
+      return res.status(401).json({ success: false, data: null, message: 'Unauthorized' });
+    }
+
+    const team = await prisma.team.findUnique({
+      where: { id },
+      select: { leaderId: true, status: true },
+    });
+    if (!team) {
+      return res.status(404).json({ success: false, data: null, message: 'Team not found.' });
+    }
+    if (team.leaderId === userId) {
+      return res.status(400).json({
+        success: false,
+        data: null,
+        message: 'Leaders cannot leave their own team. Disband it instead.',
+      });
+    }
+
+    const result = await prisma.teamMember.deleteMany({ where: { teamId: id, userId } });
+    if (result.count === 0) {
+      return res.status(400).json({ success: false, data: null, message: 'You are not a member of this team.' });
+    }
+
+    if (team.status === 'full') {
+      await prisma.team.update({ where: { id }, data: { status: 'open' } });
+    }
+
+    await Promise.all([cache.delPattern('teams_query'), cache.delPattern(`team_detail:${id}`)]);
+    emitToUser(userId, 'chat:removed', { teamId: id, reason: 'You left this team.' });
+
+    return res.status(200).json({ success: true, data: null, message: 'You left the team.' });
+  } catch {
+    return res.status(500).json({ success: false, data: null, message: 'Failed to leave team.' });
+  }
+}
+
 export async function deleteTeam(req: AuthRequest, res: Response) {
   try {
     const userId = req.user?.id;
@@ -198,6 +252,10 @@ export async function deleteTeam(req: AuthRequest, res: Response) {
 
     await prisma.team.delete({ where: { id } });
     await Promise.all([cache.delPattern('teams_query'), cache.delPattern(`team_detail:${id}`)]);
+    emitToRoom(teamRoom(id), 'chat:removed', {
+      teamId: id,
+      reason: 'This team was disbanded.',
+    });
 
     return res.status(200).json({ success: true, data: null, message: 'Team disbanded.' });
   } catch {
